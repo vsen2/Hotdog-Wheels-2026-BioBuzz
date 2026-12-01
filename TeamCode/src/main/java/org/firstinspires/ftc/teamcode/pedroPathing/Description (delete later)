@@ -1,1 +1,33 @@
-For auto
+Pedro Pathing controls auto and you tell it:
+1. Where does the bot start
+2. Where should the bot end
+3. The path the bot should take
+    (e.g. straight line or bezier curve)
+
+Pedro pathing will continuously check with the OTOS
+    to calculate where the robot is on the field, and
+    takes care of moving smoothly from point to point
+
+----------------------------TERMINOLOGY----------------------------
+Pose: a 3D coordinate (X, Y, Heading)
+    - X and Y are measured in inches
+
+Follower: the main controller object that
+    - reads sensors, updates, localizer positions, motor
+        outputs, and controls movement
+
+
+----------------------------TO SET UP THE AUTONOMOUS-----------------
+    1. Find starting placement (X,Y,Heading)
+    2. Find parking destination (X,Y, Heading)
+    3. Create an instance of a follower
+        - Constants.createFollower(hardwareMap)
+
+
+----------------------------LATER ADDITIONS--------------------------
+    - Tuning for more accuracy
+    - More testing for accurate PIDF
+
+----------------------------CURRENT GOALS----------------------------
+1. Move out of the starting area
+2. Move into the parking area

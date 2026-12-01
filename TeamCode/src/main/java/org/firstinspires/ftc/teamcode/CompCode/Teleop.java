@@ -4,8 +4,6 @@ import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.localization.Pose;
-import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.seattlesolvers.solverslib.command.CommandOpMode;
@@ -30,7 +28,7 @@ import org.firstinspires.ftc.teamcode.Commands.ShooterCommands.ShooterDefaultCom
 import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.ChassisSubsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.IntakeSubsystem;
-import org.firstinspires.ftc.teamcode.Subsystems.LimelightSubsystem;
+import org.firstinspires.ftc.teamcode.Subsystems.LimeLightSubsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.ShooterSubsystem;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
@@ -40,7 +38,7 @@ import java.util.Locale;
 @TeleOp(name = "Blue Teleop", group = "Comp Code")
 public class Teleop extends CommandOpMode {
     ChassisSubsystem chassis;
-    LimelightSubsystem limelight;
+    LimeLightSubsystem limelight;
     ShooterSubsystem snap, crackle, pop;
     IntakeSubsystem intake;
     ShooterDefaultCommand snapDefault, crackleDefault, popDefault;
@@ -53,7 +51,7 @@ public class Teleop extends CommandOpMode {
 
     @Override
     public void initialize() {
-        limelight = new LimelightSubsystem(hardwareMap);
+        limelight = new LimeLightSubsystem(hardwareMap);
         telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
         driver = new GamepadEx(gamepad1);
 

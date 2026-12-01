@@ -5,7 +5,7 @@ import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.seattlesolvers.solverslib.command.CommandBase;
-import org.firstinspires.ftc.teamcode.Subsystems.LimelightSubsystem;
+import org.firstinspires.ftc.teamcode.Subsystems.LimeLightSubsystem;
 
 import java.util.List;
 import java.util.Locale;
@@ -15,10 +15,10 @@ import java.util.Locale;
  * and prints detection status and tag area to telemetry.
  */
 public class LimelightSees extends CommandBase {
-    private final LimelightSubsystem limelightSubsystem;
+    private final LimeLightSubsystem limelightSubsystem;
     private final TelemetryManager telemetryM;
 
-    public LimelightSees(LimelightSubsystem limelightSubsystem) {
+    public LimelightSees(LimeLightSubsystem limelightSubsystem) {
         this.limelightSubsystem = limelightSubsystem;
         this.telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
     }

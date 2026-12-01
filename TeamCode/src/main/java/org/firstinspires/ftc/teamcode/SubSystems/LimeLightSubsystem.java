@@ -5,10 +5,10 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.RobotConstants;
 
-public class LimelightSubsystem {
+public class LimeLightSubsystem {
     private Limelight3A limelight;
 
-    public LimelightSubsystem(HardwareMap hardwareMap) {
+    public LimeLightSubsystem(HardwareMap hardwareMap) {
         this.limelight = hardwareMap.get(Limelight3A.class, RobotConstants.Hardware.LIME_LIGHT);
         this.limelight.setPollRateHz(100);
         this.limelight.start();
