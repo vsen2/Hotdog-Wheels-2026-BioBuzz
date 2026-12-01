@@ -8,40 +8,29 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
- * Subsystem responsible for controlling the robot's dual shooter mechanism,
- * including flywheel motors, hood angle servo, and feeder/lifter servo.
+ * Subsystem responsible for controlling the robot's single shooter mechanism
+ * and gate servo.
  */
 public class ShooterSubsystem extends SubsystemBase {
     private final Motor shooterMotor;
-    private final Motor shooterMotor2;
-    private Servo hood;
-    private Servo lifter;
+    private Servo gate;
 
     private double setpoint = RobotConstants.Teleop.FAR_SHOT; // Target speed (0.0 to 1.0)
     private final double speedStep = 0.05;                    // Increment for speed adjustments
     private Telemetry telemetry;
 
     /**
-     * Standard constructor for shooter using HardwareMap and Telemetry.
+     * Standard constructor for single shooter using HardwareMap and Telemetry.
      */
     public ShooterSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
 
-        // Initialize Flywheel Motors
+        // Initialize single flywheel motor
         this.shooterMotor = new Motor(hardwareMap, RobotConstants.Hardware.SHOOTER_MOTOR_1);
-        this.shooterMotor2 = new Motor(hardwareMap, RobotConstants.Hardware.SHOOTER_MOTOR_2);
-        
-        // Reverse the second shooter motor so they spin in opposite directions / correct orientation
-        this.shooterMotor2.setInverted(true);
 
-        // Initialize Hood Servo
+        // Initialize Gate Servo
         try {
-            this.hood = hardwareMap.get(Servo.class, RobotConstants.Hardware.HOOD_SERVO);
-        } catch (Exception ignored) {}
-
-        // Initialize Feeder/Lifter Servo
-        try {
-            this.lifter = hardwareMap.get(Servo.class, RobotConstants.Hardware.RAMP_SERVO);
+            this.gate = hardwareMap.get(Servo.class, RobotConstants.Hardware.GATE_SERVO);
         } catch (Exception ignored) {}
     }
 
@@ -49,21 +38,22 @@ public class ShooterSubsystem extends SubsystemBase {
         this(hardwareMap, null);
     }
 
+    /**
+     * String[] constructor fallback for custom motor/servo names.
+     */
     public ShooterSubsystem(String[] shooter, HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
-        this.shooterMotor = new Motor(hardwareMap, shooter[0]);
-        String motor2Name = (shooter.length > 4) ? shooter[4] : RobotConstants.Hardware.SHOOTER_MOTOR_2;
-        this.shooterMotor2 = new Motor(hardwareMap, motor2Name);
-        this.shooterMotor2.setInverted(true);
+        String motorName = (shooter != null && shooter.length > 0) ? shooter[0] : RobotConstants.Hardware.SHOOTER_MOTOR_1;
+        this.shooterMotor = new Motor(hardwareMap, motorName);
 
-        if (shooter.length > 1) {
-            try { this.hood = hardwareMap.get(Servo.class, shooter[1]); } catch (Exception ignored) {}
-        }
-        if (shooter.length > 2) {
-            try { this.lifter = hardwareMap.get(Servo.class, shooter[2]); } catch (Exception ignored) {}
-        }
-        if (shooter.length > 3) {
-            shooterMotor.setInverted("T".equals(shooter[3]));
+        if (shooter != null && shooter.length > 1) {
+            try {
+                this.gate = hardwareMap.get(Servo.class, shooter[1]);
+            } catch (Exception ignored) {}
+        } else {
+            try {
+                this.gate = hardwareMap.get(Servo.class, RobotConstants.Hardware.GATE_SERVO);
+            } catch (Exception ignored) {}
         }
     }
 
@@ -82,15 +72,12 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
     /**
-     * Set target flywheel motor speed (clamped between 0.0 and 1.0) for both shooter motors.
+     * Set target flywheel motor speed (clamped between 0.0 and 1.0).
      */
     public void setShooterMotor(double speed) {
         this.setpoint = Math.max(0.0, Math.min(1.0, speed));
         if (shooterMotor != null) {
             shooterMotor.set(this.setpoint);
-        }
-        if (shooterMotor2 != null) {
-            shooterMotor2.set(this.setpoint); // Inverted flag handles the reverse direction
         }
     }
 
@@ -125,53 +112,52 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
     /**
-     * Adjust the hood servo position.
+     * Set gate servo position.
      */
-    public void setHood(double position) {
-        if (hood != null) {
-            hood.setPosition(position);
+    public void setGatePosition(double position) {
+        if (gate != null) {
+            gate.setPosition(position);
         }
     }
 
     /**
-     * Feeds game piece into the flywheel.
+     * Opens gate servo (feeds ball).
      */
+    public void openGate() {
+        setGatePosition(RobotConstants.Teleop.FEED);
+    }
+
+    /**
+     * Closes gate servo (stows gate).
+     */
+    public void closeGate() {
+        setGatePosition(RobotConstants.Teleop.STOW_FEEDER);
+    }
+
+    // Compatibility methods for feed / reset
     public void feedShoot() {
-        if (lifter != null) {
-            lifter.setPosition(RobotConstants.Teleop.FEED);
-        }
+        openGate();
     }
 
-    /**
-     * Resets feeder servo back to stow position.
-     */
     public void resetFeed() {
-        if (lifter != null) {
-            lifter.setPosition(RobotConstants.Teleop.STOW_FEEDER);
-        }
-    }
-
-    /**
-     * Position feeder servo at intake feeder height.
-     */
-    public void liftArm() {
-        if (lifter != null) {
-            lifter.setPosition(RobotConstants.Teleop.INTAKE_FEEDER);
-        }
+        closeGate();
     }
 
     public Motor getShooterMotor() {
         return shooterMotor;
     }
 
-    public Motor getShooterMotor2() {
-        return shooterMotor2;
+    public Servo getGate() {
+        return gate;
     }
 
     private void updateTelemetry() {
         if (telemetry != null) {
             telemetry.addData("Shooter Target Speed", "%.2f (%.0f%%)", getTargetSpeed(), getTargetSpeed() * 100);
             telemetry.addData("Shooter Motor Power", "%.2f", getSpeed());
+            if (gate != null) {
+                telemetry.addData("Gate Position", "%.2f", gate.getPosition());
+            }
         }
     }
 }

@@ -11,7 +11,7 @@ public class RobotConstants {
         public static String INTAKE_MOTOR_BACK = "intakeBack";
         public static String SHOOTER_MOTOR_1 = "shooterTop";
         public static String SHOOTER_MOTOR_2 = "shooterBottom";
-        public static String HOOD_SERVO = "hood";
+        public static String GATE_SERVO = "gate";
         public static String TURRET_SERVO_LEFT = "turretLeft";
         public static String TURRET_SERVO_RIGHT = "turretRight";
         public static String INTAKE_SERVO_LEFT = "intakeLeft";
@@ -21,7 +21,6 @@ public class RobotConstants {
         // SENSORS
         public static String OTOS_SENSOR = "otos";
         public static String LIME_LIGHT = "limelight";
-        public static String[] COLOUR_SENSORS = {"LeftColourSensor"};
     }
 
     public static class Teleop {

@@ -60,15 +60,15 @@ public class Teleop extends CommandOpMode {
         chassis = new ChassisSubsystem(hardwareMap);
 
         follower = Constants.createFollower(hardwareMap);
-        snap = new ShooterSubsystem(RobotConstants.Hardware.COLOUR_SENSORS, hardwareMap);
+        snap = new ShooterSubsystem(hardwareMap);
         snapDefault = new ShooterDefaultCommand(snap);
         snap.setDefaultCommand(snapDefault);
 
-        crackle = new ShooterSubsystem(RobotConstants.Hardware.COLOUR_SENSORS, hardwareMap);
+        crackle = new ShooterSubsystem(hardwareMap);
         crackleDefault = new ShooterDefaultCommand(crackle);
         crackle.setDefaultCommand(crackleDefault);
 
-        pop = new ShooterSubsystem(RobotConstants.Hardware.COLOUR_SENSORS, hardwareMap);
+        pop = new ShooterSubsystem(hardwareMap);
         popDefault = new ShooterDefaultCommand(pop);
         pop.setDefaultCommand(popDefault);
 
