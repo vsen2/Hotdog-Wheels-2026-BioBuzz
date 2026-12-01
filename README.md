@@ -68,7 +68,7 @@ If you use or adapt our code, subsystems, or autonomous logic in your project, w
 
 Special thanks to the FTC open-source community for providing high-quality tools and libraries that power this robot:
 
-* 🤖 **[FTC Robot Controller SDK](https://github.com/FIRST-Tech-Challenge/FtcRobotController)** (`v12.0.0`) by **FIRST Tech Challenge**
+*  **[FTC Robot Controller SDK](https://github.com/FIRST-Tech-Challenge/FtcRobotController)** (`v12.0.0`) by **FIRST Tech Challenge**
   * Official FTC Android SDK supporting Control Hub, Driver Station, and hardware interfaces.
 
 *  **[Pedro Pathing](https://pedropathing.com)** (`v1.0.3`) by **Baron Henderson & Team 20077 The Indubitables**
