@@ -53,10 +53,16 @@ public class DriveIntakeShooter extends CommandOpMode {
         driver.getGamepadButton(GamepadKeys.Button.X)
                 .whileHeld(new SpitCommand(intakeSubsystem));
 
-        // Bind Feeder/Shoot to Button B (Feeds ball while held, stows when released)
+        // Bind Shooter & Feeder to Button B (Spins shooter motors at 1.0 & feeds while held, stops/stows when released)
         driver.getGamepadButton(GamepadKeys.Button.B)
-                .whileHeld(new InstantCommand(shooterSubsystem::feedShoot, shooterSubsystem))
-                .whenReleased(new InstantCommand(shooterSubsystem::resetFeed, shooterSubsystem));
+                .whileHeld(new RunCommand(() -> {
+                    shooterSubsystem.setShooterMotor(1.0);
+                    shooterSubsystem.feedShoot();
+                }, shooterSubsystem))
+                .whenReleased(new InstantCommand(() -> {
+                    shooterSubsystem.setShooterMotor(0.0);
+                    shooterSubsystem.resetFeed();
+                }, shooterSubsystem));
 
         telemetry.addData("Status", "Running DriveIntakeShooter OpMode");
         telemetry.update();

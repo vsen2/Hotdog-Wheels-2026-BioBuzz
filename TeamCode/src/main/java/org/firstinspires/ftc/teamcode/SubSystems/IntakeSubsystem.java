@@ -12,6 +12,9 @@ public class IntakeSubsystem extends SubsystemBase {
     public IntakeSubsystem(HardwareMap hardwareMap) {
         intakeMotorFront = new Motor(hardwareMap, RobotConstants.Hardware.INTAKE_MOTOR_FRONT);
         intakeMotorBack  = new Motor(hardwareMap, RobotConstants.Hardware.INTAKE_MOTOR_BACK);
+        // Set motor direction using SolversLib setInverted method
+        intakeMotorFront.setInverted(true);
+        intakeMotorBack.setInverted(false);
     }
 
     public void intake() {

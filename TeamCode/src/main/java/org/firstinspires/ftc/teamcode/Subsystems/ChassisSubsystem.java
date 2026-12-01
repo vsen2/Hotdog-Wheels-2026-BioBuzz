@@ -26,7 +26,7 @@ public class ChassisSubsystem extends SubsystemBase {
         frontRight = hardwareMap.get(DcMotor.class, RobotConstants.Hardware.FRONT_RIGHT_MOTOR);
         backRight  = hardwareMap.get(DcMotor.class, RobotConstants.Hardware.BACK_RIGHT_MOTOR);
 
-        // Set Drivetrain Motor Directions
+        // Set Drivetrain Motor Directions (due to mounting symmetry, motors are inverse on one side)
         frontLeft.setDirection(DcMotorSimple.Direction.FORWARD);
         backLeft.setDirection(DcMotorSimple.Direction.FORWARD);
         frontRight.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -49,18 +49,20 @@ public class ChassisSubsystem extends SubsystemBase {
     }
 
     public void driveRobotOriented(double forward, double strafe, double turn) {
-        double denominator = Math.max(Math.abs(forward) + Math.abs(strafe) + Math.abs(turn), 1.0);
-        frontLeft.setPower((forward + strafe + turn) / denominator);
-        backLeft.setPower((forward - strafe + turn) / denominator);
-        frontRight.setPower((forward - strafe - turn) / denominator);
-        backRight.setPower((forward + strafe - turn) / denominator);
+        double correctedStrafe = -strafe;
+        double denominator = Math.max(Math.abs(forward) + Math.abs(correctedStrafe) + Math.abs(turn), 1.0);
+        frontLeft.setPower((forward + correctedStrafe + turn) / denominator);
+        backLeft.setPower((forward - correctedStrafe + turn) / denominator);
+        frontRight.setPower((forward - correctedStrafe - turn) / denominator);
+        backRight.setPower((forward + correctedStrafe - turn) / denominator);
     }
 
     public void driveFieldOriented(double forward, double strafe, double turn) {
+        double correctedStrafe = -strafe;
         double botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
 
-        double rotX = strafe * Math.cos(-botHeading) - forward * Math.sin(-botHeading);
-        double rotY = strafe * Math.sin(-botHeading) + forward * Math.cos(-botHeading);
+        double rotX = correctedStrafe * Math.cos(-botHeading) - forward * Math.sin(-botHeading);
+        double rotY = correctedStrafe * Math.sin(-botHeading) + forward * Math.cos(-botHeading);
 
         double denominator = Math.max(Math.abs(rotY) + Math.abs(rotX) + Math.abs(turn), 1.0);
 
