@@ -4,19 +4,19 @@ import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.seattlesolvers.solverslib.command.CommandOpMode;
-import org.firstinspires.ftc.teamcode.Subsystems.LimelightSubsystem;
+import org.firstinspires.ftc.teamcode.Subsystems.LimeLightSubsystem;
 
 import java.util.List;
 import java.util.Locale;
 
 @TeleOp(name = "Limelight AprilTag Test", group = "Testing")
 public class LimelightTest extends CommandOpMode {
-    private LimelightSubsystem limelightSubsystem;
+    private LimeLightSubsystem limelightSubsystem;
 
     @Override
     public void initialize() {
         // Initialize Limelight Subsystem
-        limelightSubsystem = new LimelightSubsystem(hardwareMap);
+        limelightSubsystem = new LimeLightSubsystem(hardwareMap);
 
         telemetry.addData("Status", "Limelight Test Initialized");
         telemetry.update();

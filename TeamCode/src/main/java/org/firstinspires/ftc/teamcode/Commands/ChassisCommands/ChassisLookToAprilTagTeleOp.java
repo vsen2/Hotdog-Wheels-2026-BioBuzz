@@ -7,7 +7,7 @@ import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 
 import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.ChassisSubsystem;
-import org.firstinspires.ftc.teamcode.Subsystems.LimelightSubsystem;
+import org.firstinspires.ftc.teamcode.Subsystems.LimeLightSubsystem;
 
 /**
  * Default tele-op chassis command using PID control and Limelight vision
@@ -15,13 +15,13 @@ import org.firstinspires.ftc.teamcode.Subsystems.LimelightSubsystem;
  */
 public class ChassisLookToAprilTagTeleOp extends CommandBase {
     ChassisSubsystem chassis;
-    LimelightSubsystem limelight;
+    LimeLightSubsystem limelight;
     PIDController hPID;
     TelemetryManager telemetryManager;
     GamepadEx gamepadEx;
 
     public ChassisLookToAprilTagTeleOp(ChassisSubsystem chassisSubsystem,
-                                       LimelightSubsystem limelight, TelemetryManager telemetry,
+                                       LimeLightSubsystem limelight, TelemetryManager telemetry,
                                        GamepadEx gamepadEx){
         chassis = chassisSubsystem;
         this.telemetryManager = telemetry;
