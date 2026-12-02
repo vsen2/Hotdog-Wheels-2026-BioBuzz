@@ -20,4 +20,7 @@ Follower: the main controller object that
 
 
 TO SET UP THE AUTONOMOUS:
-    -
+    1. Find starting placement (X,Y,Heading)
+    2. Find parking destination (X,Y, Heading)
+    3. Create an instance of a follower
+        - Constants.createFollower(hardwareMap)
