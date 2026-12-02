@@ -56,6 +56,14 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 
 ---
 
+## 📜 Code Sharing & Open-Source Policy
+
+Other FTC teams are welcome and encouraged to reference, study, or use any portion of this codebase for their own robots! 
+
+If you use or adapt our code, subsystems, or autonomous logic in your project, we kindly ask that you give credit to **Hotdog Wheels** in your repository's `README.md` or engineering notebook. Happy building! 🌭🤖
+
+---
+
 ## 🛠️ Credits & Open-Source Libraries
 
 Special thanks to the FTC open-source community for providing high-quality tools and libraries that power this robot:
