@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.ShooterSubsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretSubsystem;
 
-@TeleOp(name = "everything test", group = "TeleOp")
+@TeleOp(name = "everything should work or jack broke something", group = "TeleOp")
 public class everythingShouldWork extends CommandOpMode {
 
     private ChassisSubsystem chassisSubsystem;
@@ -56,16 +56,15 @@ public class everythingShouldWork extends CommandOpMode {
         driver.getGamepadButton(GamepadKeys.Button.X)
                 .whileHeld(new SpitCommand(intakeSubsystem));
 
-        // Bind Shooter & Feeder to Button B (Spins shooter motors at 1.0 & feeds while held, stops/stows when released)
+        // Bind Shooter Motor to Button B (Spins shooter motor at 1.0 while held, stops when released)
         driver.getGamepadButton(GamepadKeys.Button.B)
-                .whileHeld(new RunCommand(() -> {
-                    shooterSubsystem.setShooterMotor(1.0);
-                    shooterSubsystem.feedShoot();
-                }, shooterSubsystem))
-                .whenReleased(new InstantCommand(() -> {
-                    shooterSubsystem.setShooterMotor(0.0);
-                    shooterSubsystem.resetFeed();
-                }, shooterSubsystem));
+                .whileHeld(new RunCommand(() -> shooterSubsystem.setShooterMotor(1.0), shooterSubsystem))
+                .whenReleased(new InstantCommand(() -> shooterSubsystem.setShooterMotor(0.0), shooterSubsystem));
+
+        // Bind Gate Servo to Right Bumper (Open gate while held, closed when released / default)
+        driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER)
+                .whileHeld(new InstantCommand(shooterSubsystem::openGate, shooterSubsystem))
+                .whenReleased(new InstantCommand(shooterSubsystem::closeGate, shooterSubsystem));
 
         // Set Default Turret Command (Triggers incrementally rotate turret; stays in place when released)
         turretSubsystem.setDefaultCommand(new RunCommand(() -> {
@@ -88,6 +87,9 @@ public class everythingShouldWork extends CommandOpMode {
     public void run() {
         super.run();
         telemetry.addData("Turret Servo Angle", "%.1f°", turretSubsystem.getAngle());
+        telemetry.addData("Gate Servo State", "%s (Pos: %.2f)", 
+                shooterSubsystem.isGateOpen() ? "OPEN 🟢" : "CLOSED 🔴", 
+                shooterSubsystem.getGatePosition());
         telemetry.update();
     }
 }
