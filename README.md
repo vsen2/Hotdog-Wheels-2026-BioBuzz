@@ -1,4 +1,4 @@
-# Hotdog Wheels 🌭🤖 — FTC BioBuzz Season
+# Hotdog Wheels 🌭 — FTC BioBuzz Season
 
 Welcome to the official robot code repository for **Hotdog Wheels** competing in the **FTC BioBuzz Season**. This codebase utilizes a modern **Command-Based Architecture** with **Pedro Pathing** motion profiling, optical odometry localization, and precision Vision/AprilTag tracking.
 
@@ -68,25 +68,25 @@ If you use or adapt our code, subsystems, or autonomous logic in your project, w
 
 Special thanks to the FTC open-source community for providing high-quality tools and libraries that power this robot:
 
-* 🤖 **[FTC Robot Controller SDK](https://github.com/FIRST-Tech-Challenge/FtcRobotController)** (`v12.0.0`) by **FIRST Tech Challenge**
+*  **[FTC Robot Controller SDK](https://github.com/FIRST-Tech-Challenge/FtcRobotController)** (`v12.0.0`) by **FIRST Tech Challenge**
   * Official FTC Android SDK supporting Control Hub, Driver Station, and hardware interfaces.
 
-* 🚀 **[Pedro Pathing](https://pedropathing.com)** (`v1.0.3`) by **Baron Henderson & Team 20077 The Indubitables**
+*  **[Pedro Pathing](https://pedropathing.com)** (`v1.0.3`) by **Baron Henderson & Team 20077 The Indubitables**
   * Advanced motion profiling, localizer integration, and Bezier curve path-following library.
 
-* 🛠️ **[SolversLib](https://github.com/SeattleSolvers/SolversLib)** (`v0.3.4`) by **Team 18367 Seattle Solvers**
+*  **[SolversLib](https://github.com/SeattleSolvers/SolversLib)** (`v0.3.4`) by **Team 18367 Seattle Solvers**
   * Lightweight Command-Based framework, Gamepad wrappers, PID controllers, and hardware utilities.
 
-* 📊 **Panels Telemetry & Field** (`v1.1.0`) by **ByLazar**
+*  **Panels Telemetry & Field** (`v1.1.0`) by **ByLazar**
   * High-performance telemetry management, field visualization, and configurable panels.
 
-* 🎯 **[FTC Dashboard](https://github.com/acmerobotics/ftc-dashboard)** by **Acmerobotics**
+*  **[FTC Dashboard](https://github.com/acmerobotics/ftc-dashboard)** by **Acmerobotics**
   * Live telemetry graphs, camera video streaming, and real-time field rendering.
 
-* 📍 **[SparkFun OTOS Driver](https://www.sparkfun.com)** by **SparkFun Electronics & FIRST**
+*  **[SparkFun OTOS Driver](https://www.sparkfun.com)** by **SparkFun Electronics & FIRST**
   * Hardware driver for the SparkFun Optical Tracking Odometry Sensor.
 
-* 📷 **[Limelight Vision SDK](https://limelightvision.io)** by **Limelight Vision**
+*  **[Limelight Vision SDK](https://limelightvision.io)** by **Limelight Vision**
   * Hardware and software SDK for high-speed AprilTag localization and target tracking.
 
 ---
