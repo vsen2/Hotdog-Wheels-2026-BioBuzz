@@ -1,20 +1,26 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
+
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * Subsystem responsible for controlling the robot's dual shooter mechanism
- * (top and bottom flywheel motors) and gate servo.
+ * (top and bottom flywheel motors), gate servo, and back intake feeder motor.
  */
 public class ShooterSubsystem extends SubsystemBase {
-    private final Motor shooterMotor;  // Top motor ("shooterTop")
-    private final Motor shooterMotor2; // Bottom motor ("shooterBottom")
-    private Servo gate;                 // Gate servo ("gate")
+    private DcMotorEx shooterMotor;     // Top motor ("shooterTop")
+    private DcMotorEx shooterMotor2;    // Bottom motor ("shooterBottom")
+    private Servo gate;                  // Gate servo ("gate")
+    private final Motor intakeMotorBack; // Back intake motor ("intakeBack")
 
     private double setpoint = 0.0;         // Target speed starts at 0.0 (OFF)
     private final double speedStep = 0.05; // Increment for speed adjustments
@@ -23,18 +29,40 @@ public class ShooterSubsystem extends SubsystemBase {
     public static final double OPEN_POSITION = RobotConstants.Teleop.FEED;        // Position when open (0.5)
     public static final double CLOSED_POSITION = RobotConstants.Teleop.STOW_FEEDER; // Position when closed (0.0)
 
+    // PIDF Coefficients for Velocity Control
+    public static double P = 10.0;
+    public static double I = 3.0;
+    public static double D = 0.0;
+    public static double F = 12.0;
+
+    // Maximum achievable velocity in encoder ticks per second (~2800 ticks/sec for 6000 RPM goBILDA motor)
+    public static double MAX_TICKS_PER_SEC = 2800.0;
+
     /**
-     * Standard constructor for dual shooter motors using HardwareMap and Telemetry.
+     * Standard constructor for dual shooter motors and back intake motor using HardwareMap and Telemetry.
      */
     public ShooterSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
 
-        // Initialize dual flywheel motors
-        this.shooterMotor  = new Motor(hardwareMap, RobotConstants.Hardware.SHOOTER_MOTOR_1);
-        this.shooterMotor2 = new Motor(hardwareMap, RobotConstants.Hardware.SHOOTER_MOTOR_2);
+        try {
+            this.shooterMotor = hardwareMap.get(DcMotorEx.class, RobotConstants.Hardware.SHOOTER_MOTOR_1);
+            this.shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+            this.shooterMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            this.shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        } catch (Exception ignored) {}
 
-        // Reverse the bottom shooter motor so both motors spin in opposite directions to feed/launch
-        this.shooterMotor.setInverted(true);
+        try {
+            this.shooterMotor2 = hardwareMap.get(DcMotorEx.class, RobotConstants.Hardware.SHOOTER_MOTOR_2);
+            this.shooterMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
+            this.shooterMotor2.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            this.shooterMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        } catch (Exception ignored) {}
+
+        // Initialize back intake motor
+        this.intakeMotorBack = new Motor(hardwareMap, RobotConstants.Hardware.INTAKE_MOTOR_BACK);
+
+        // Set initial PIDF coefficients for velocity control
+        setPIDF(P, I, D, F);
 
         // Initialize Gate Servo
         try {
@@ -58,9 +86,21 @@ public class ShooterSubsystem extends SubsystemBase {
         String motor1Name = (shooter != null && shooter.length > 0) ? shooter[0] : RobotConstants.Hardware.SHOOTER_MOTOR_1;
         String motor2Name = (shooter != null && shooter.length > 4) ? shooter[4] : RobotConstants.Hardware.SHOOTER_MOTOR_2;
 
-        this.shooterMotor  = new Motor(hardwareMap, motor1Name);
-        this.shooterMotor2 = new Motor(hardwareMap, motor2Name);
-        this.shooterMotor2.setInverted(true);
+        try {
+            this.shooterMotor = hardwareMap.get(DcMotorEx.class, motor1Name);
+            this.shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+            this.shooterMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        } catch (Exception ignored) {}
+
+        try {
+            this.shooterMotor2 = hardwareMap.get(DcMotorEx.class, motor2Name);
+            this.shooterMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
+            this.shooterMotor2.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        } catch (Exception ignored) {}
+
+        this.intakeMotorBack = new Motor(hardwareMap, RobotConstants.Hardware.INTAKE_MOTOR_BACK);
+
+        setPIDF(P, I, D, F);
 
         if (shooter != null && shooter.length > 1) {
             try {
@@ -83,6 +123,20 @@ public class ShooterSubsystem extends SubsystemBase {
         this.telemetry = telemetry;
     }
 
+    /**
+     * Configures PIDF coefficients for closed-loop velocity control.
+     */
+    public void setPIDF(double p, double i, double d, double f) {
+        P = p; I = i; D = d; F = f;
+        PIDFCoefficients coefficients = new PIDFCoefficients(p, i, d, f);
+        if (shooterMotor != null) {
+            shooterMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, coefficients);
+        }
+        if (shooterMotor2 != null) {
+            shooterMotor2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, coefficients);
+        }
+    }
+
     @Override
     public void periodic() {
         super.periodic();
@@ -90,20 +144,51 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
     /**
-     * Set target flywheel motor speed (clamped between 0.0 and 1.0) for BOTH shooter motors.
+     * Set target flywheel motor speed (normalized 0.0 to 1.0).
+     * Automatically turns on the back intake motor ONLY when shooter motors are ON.
      */
     public void setShooterMotor(double speed) {
         this.setpoint = Math.max(0.0, Math.min(1.0, speed));
+        double targetVelocityTicksPerSec = this.setpoint * MAX_TICKS_PER_SEC;
+
         if (shooterMotor != null) {
-            shooterMotor.set(this.setpoint);
+            shooterMotor.setVelocity(targetVelocityTicksPerSec);
         }
         if (shooterMotor2 != null) {
-            shooterMotor2.set(this.setpoint); // Inverted flag handles reverse direction
+            shooterMotor2.setVelocity(targetVelocityTicksPerSec);
+        }
+
+        // Back intake motor turns ON only when shooter motors are ON (> 0.0)
+        if (intakeMotorBack != null) {
+            if (this.setpoint > 0.0) {
+                intakeMotorBack.set(RobotConstants.Teleop.INTAKE_SPEED);
+            } else {
+                intakeMotorBack.set(0.0);
+            }
         }
     }
 
     /**
-     * Stops both shooter flywheel motors (sets target speed to 0.0).
+     * Directly sets raw power on shooter motors (e.g. -0.01 for 1% reverse anti-jam during intake).
+     */
+    public void setShooterRawPower(double power) {
+        if (shooterMotor != null) {
+            shooterMotor.setPower(power);
+        }
+        if (shooterMotor2 != null) {
+            shooterMotor2.setPower(power);
+        }
+        if (intakeMotorBack != null) {
+            if (power > 0.0) {
+                intakeMotorBack.set(RobotConstants.Teleop.INTAKE_SPEED);
+            } else {
+                intakeMotorBack.set(0.0);
+            }
+        }
+    }
+
+    /**
+     * Stops both shooter flywheel motors and back intake motor (sets target speed to 0.0).
      */
     public void stopShooter() {
         setShooterMotor(0.0);
@@ -136,7 +221,31 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
     public double getSpeed() {
-        return shooterMotor != null ? shooterMotor.get() : 0.0;
+        return shooterMotor != null ? (shooterMotor.getVelocity() / MAX_TICKS_PER_SEC) : 0.0;
+    }
+
+    /**
+     * Calculates actual RPM for shooter motor 1 from encoder velocity.
+     */
+    public double getRPM() {
+        if (shooterMotor != null) {
+            double ticksPerSec = shooterMotor.getVelocity();
+            double cpr = 28.0; // goBILDA bare motor encoder counts per revolution
+            return Math.abs((ticksPerSec * 60.0) / cpr);
+        }
+        return 0.0;
+    }
+
+    /**
+     * Calculates actual RPM for shooter motor 2 from encoder velocity.
+     */
+    public double getRPM2() {
+        if (shooterMotor2 != null) {
+            double ticksPerSec = shooterMotor2.getVelocity();
+            double cpr = 28.0; // goBILDA bare motor encoder counts per revolution
+            return Math.abs((ticksPerSec * 60.0) / cpr);
+        }
+        return 0.0;
     }
 
     /**
@@ -179,12 +288,16 @@ public class ShooterSubsystem extends SubsystemBase {
         return Math.abs(getGatePosition() - OPEN_POSITION) < 0.05;
     }
 
-    public Motor getShooterMotor() {
+    public DcMotorEx getShooterMotor() {
         return shooterMotor;
     }
 
-    public Motor getShooterMotor2() {
+    public DcMotorEx getShooterMotor2() {
         return shooterMotor2;
+    }
+
+    public Motor getIntakeMotorBack() {
+        return intakeMotorBack;
     }
 
     public Servo getGate() {
@@ -194,9 +307,9 @@ public class ShooterSubsystem extends SubsystemBase {
     private void updateTelemetry() {
         if (telemetry != null) {
             telemetry.addData("Shooter Target Speed", "%.2f (%.0f%%)", getTargetSpeed(), getTargetSpeed() * 100);
-            telemetry.addData("Shooter Motor 1 Power", "%.2f", getSpeed());
+            telemetry.addData("Shooter Motor 1 RPM", "%.0f RPM", getRPM());
             if (shooterMotor2 != null) {
-                telemetry.addData("Shooter Motor 2 Power", "%.2f", shooterMotor2.get());
+                telemetry.addData("Shooter Motor 2 RPM", "%.0f RPM", getRPM2());
             }
             if (gate != null) {
                 telemetry.addData("Gate Position", "%.2f (%s)", getGatePosition(), isGateOpen() ? "OPEN" : "CLOSED");

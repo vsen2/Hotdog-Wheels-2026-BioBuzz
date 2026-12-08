@@ -28,26 +28,8 @@ public class TurretSubsystem extends SubsystemBase {
         this.turretRight = new ServoEx(hardwareMap, RobotConstants.Hardware.TURRET_SERVO_RIGHT, HARDWARE_MIN, HARDWARE_MAX);
 
         // Invert right servo so opposing physical mounting rotates together
-        this.turretRight.setInverted(true);
-
-        center();
-    }
-
-    /**
-     * Custom String[] array constructor mapping 5-turn physical servos with 540° software limits.
-     */
-    public TurretSubsystem(String[] shooter, HardwareMap hardwareMap) {
-        if (shooter != null && shooter.length > 2) {
-            this.turretLeft  = new ServoEx(hardwareMap, shooter[1], HARDWARE_MIN, HARDWARE_MAX);
-            this.turretRight = new ServoEx(hardwareMap, shooter[2], HARDWARE_MIN, HARDWARE_MAX);
-        } else {
-            this.turretLeft  = new ServoEx(hardwareMap, RobotConstants.Hardware.TURRET_SERVO_LEFT, HARDWARE_MIN, HARDWARE_MAX);
-            this.turretRight = new ServoEx(hardwareMap, RobotConstants.Hardware.TURRET_SERVO_RIGHT, HARDWARE_MIN, HARDWARE_MAX);
-        }
-
-        // Invert right servo so opposing physical mounting rotates together
-        this.turretRight.setInverted(true);
-
+        this.turretLeft.setInverted(false);
+        this.turretRight.setInverted(false);
         center();
     }
 

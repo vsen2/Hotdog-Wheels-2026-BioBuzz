@@ -41,8 +41,8 @@ public class onlyDrivingTest extends CommandOpMode {
             turretSubsystem.setAngle(turretSubsystem.getAngle() + delta);
         }, turretSubsystem));
 
-        // Bind Reset Yaw to DPAD DOWN
-        driver.getGamepadButton(GamepadKeys.Button.DPAD_DOWN)
+        // Bind Reset Yaw (Field-Oriented Reset) to DPAD RIGHT
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT)
                 .whenPressed(new InstantCommand(chassisSubsystem::resetYaw, chassisSubsystem));
 
         // Bind Center Turret to DPAD LEFT

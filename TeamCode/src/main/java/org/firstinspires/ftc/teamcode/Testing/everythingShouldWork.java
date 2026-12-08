@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.Testing;
 
+import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.seattlesolvers.solverslib.command.CommandOpMode;
 import com.seattlesolvers.solverslib.command.InstantCommand;
@@ -10,10 +12,14 @@ import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import org.firstinspires.ftc.teamcode.Commands.IntakeCommands.IntakeCommand;
 import org.firstinspires.ftc.teamcode.Commands.IntakeCommands.SpitCommand;
 import org.firstinspires.ftc.teamcode.Commands.ShooterCommands.ShooterDefaultCommand;
+import org.firstinspires.ftc.teamcode.Commands.TurretCommands.TurretDefaultCommand;
 import org.firstinspires.ftc.teamcode.Subsystems.ChassisSubsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.Subsystems.LimeLightSubsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.ShooterSubsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretSubsystem;
+
+import java.util.List;
 
 @TeleOp(name = "everything should work or jack broke something", group = "TeleOp")
 public class everythingShouldWork extends CommandOpMode {
@@ -22,74 +28,95 @@ public class everythingShouldWork extends CommandOpMode {
     private IntakeSubsystem intakeSubsystem;
     private ShooterSubsystem shooterSubsystem;
     private TurretSubsystem turretSubsystem;
+    private LimeLightSubsystem limelightSubsystem;
     private GamepadEx driver;
 
     @Override
     public void initialize() {
         // Initialize Subsystems & Gamepad
-        turretSubsystem = new TurretSubsystem(hardwareMap);
-        chassisSubsystem = new ChassisSubsystem(hardwareMap);
-        intakeSubsystem = new IntakeSubsystem(hardwareMap);
-        shooterSubsystem = new ShooterSubsystem(hardwareMap, telemetry);
-        driver = new GamepadEx(gamepad1);
+        turretSubsystem    = new TurretSubsystem(hardwareMap);
+        limelightSubsystem = new LimeLightSubsystem(hardwareMap);
+        chassisSubsystem   = new ChassisSubsystem(hardwareMap);
+        intakeSubsystem    = new IntakeSubsystem(hardwareMap);
+        shooterSubsystem   = new ShooterSubsystem(hardwareMap, telemetry);
+        driver             = new GamepadEx(gamepad1);
 
-        // Set Default Chassis Command (Field-Oriented Drive)
+        // Set Default Chassis Command (Field-Oriented Drive with Y-button Slow Mode 60%)
         chassisSubsystem.setDefaultCommand(new RunCommand(() -> {
-            double forward = -driver.getLeftY();
-            double strafe  = driver.getLeftX();
-            double turn    = driver.getRightX();
+            double multiplier = gamepad1.y ? 0.5 : 1.0;
+            double forward    = -driver.getLeftY() * multiplier;
+            double strafe     = driver.getLeftX() * multiplier;
+            double turn       = -driver.getRightX() * multiplier;
             chassisSubsystem.driveFieldOriented(forward, strafe, turn);
         }, chassisSubsystem));
 
         // Set Default Shooter Command (Continuously maintains target flywheel speed)
         shooterSubsystem.setDefaultCommand(new ShooterDefaultCommand(shooterSubsystem));
 
-        // Bind Reset Yaw to DPAD DOWN
-        driver.getGamepadButton(GamepadKeys.Button.DPAD_DOWN)
+        // Set Default Turret Command (Auto-aims turret at AprilTag using Limelight)
+        turretSubsystem.setDefaultCommand(new TurretDefaultCommand(turretSubsystem, limelightSubsystem));
+
+        // Bind Reset Yaw (Field-Oriented Reset) to DPAD RIGHT
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT)
                 .whenPressed(new InstantCommand(chassisSubsystem::resetYaw, chassisSubsystem));
 
-        // Bind Intake to Button A (Run while held)
+        // Bind Intake to Button A (Run intake & 1% reverse shooter anti-jam while held)
         driver.getGamepadButton(GamepadKeys.Button.A)
-                .whileHeld(new IntakeCommand(intakeSubsystem));
+                .whileHeld(new IntakeCommand(intakeSubsystem, shooterSubsystem));
 
         // Bind Spit to Button X (Run while held)
         driver.getGamepadButton(GamepadKeys.Button.X)
                 .whileHeld(new SpitCommand(intakeSubsystem));
 
-        // Bind Shooter Motor to Button B (Spins shooter motor at 1.0 while held, stops when released)
+        // Bind Shooter Motor to Button B (Press B to toggle shooter ON / OFF)
         driver.getGamepadButton(GamepadKeys.Button.B)
-                .whileHeld(new RunCommand(() -> shooterSubsystem.setShooterMotor(1.0), shooterSubsystem))
-                .whenReleased(new InstantCommand(() -> shooterSubsystem.setShooterMotor(0.0), shooterSubsystem));
+                .whenPressed(new InstantCommand(() -> {
+                    if (shooterSubsystem.getTargetSpeed() > 0.0) {
+                        shooterSubsystem.stopShooter();
+                    } else {
+                        shooterSubsystem.setShooterMotor(0.85);
+                    }
+                }, shooterSubsystem));
 
         // Bind Gate Servo to Right Bumper (Open gate while held, closed when released / default)
         driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER)
                 .whileHeld(new InstantCommand(shooterSubsystem::openGate, shooterSubsystem))
                 .whenReleased(new InstantCommand(shooterSubsystem::closeGate, shooterSubsystem));
 
-        // Set Default Turret Command (Triggers incrementally rotate turret; stays in place when released)
-        turretSubsystem.setDefaultCommand(new RunCommand(() -> {
-            double leftTrigger  = driver.getTrigger(GamepadKeys.Trigger.LEFT_TRIGGER);
-            double rightTrigger = driver.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER);
-            double turretSpeed  = 12.0; // Increase this number to make the turret rotate faster
-            double delta        = (rightTrigger - leftTrigger) * turretSpeed;
-            turretSubsystem.setAngle(turretSubsystem.getAngle() + delta);
-        }, turretSubsystem));
-
         // Bind Center Turret to DPAD LEFT
         driver.getGamepadButton(GamepadKeys.Button.DPAD_LEFT)
                 .whenPressed(new InstantCommand(turretSubsystem::center, turretSubsystem));
 
-        telemetry.addData("Status", "Running DriveIntakeShooter OpMode");
+        telemetry.addData("Status", "Running everythingShouldWork OpMode");
         telemetry.update();
     }
 
     @Override
     public void run() {
         super.run();
+        telemetry.addData("Drive Mode", gamepad1.y ? "slow" : "fast");
+        telemetry.addData("Shooter Motors RPM", "Top: %.0f RPM | Bottom: %.0f RPM", shooterSubsystem.getRPM(), shooterSubsystem.getRPM2());
         telemetry.addData("Turret Servo Angle", "%.1f°", turretSubsystem.getAngle());
         telemetry.addData("Gate Servo State", "%s (Pos: %.2f)", 
-                shooterSubsystem.isGateOpen() ? "OPEN 🟢" : "CLOSED 🔴", 
+                shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED",
                 shooterSubsystem.getGatePosition());
+
+        // Limelight Hardware Connection & AprilTag Detection Telemetry
+        boolean isConnected = limelightSubsystem.isConnected();
+        telemetry.addData("Limelight Hardware", isConnected ? "Connected" : "Disconnected");
+
+        LLResult result = limelightSubsystem.getLimelightResult();
+        if (isConnected && result != null && result.isValid()) {
+            List<LLResultTypes.FiducialResult> aprilTags = result.getFiducialResults();
+            if (!aprilTags.isEmpty()) {
+                telemetry.addData("AprilTag Status", "Detected (ID: %d)", aprilTags.get(0).getFiducialId());
+            } else {
+                telemetry.addData("AprilTag Status", "Target Seen (No AprilTag)");
+            }
+        } else {
+            telemetry.addData("AprilTag Status", isConnected ? "Searching..." : "Offline");
+        }
+
         telemetry.update();
     }
 }

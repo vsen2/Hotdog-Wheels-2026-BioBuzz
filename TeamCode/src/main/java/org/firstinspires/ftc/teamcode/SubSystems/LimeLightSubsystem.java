@@ -9,20 +9,31 @@ public class LimeLightSubsystem {
     private Limelight3A limelight;
 
     public LimeLightSubsystem(HardwareMap hardwareMap) {
-        this.limelight = hardwareMap.get(Limelight3A.class, RobotConstants.Hardware.LIME_LIGHT);
-        this.limelight.setPollRateHz(100);
-        this.limelight.start();
+        try {
+            this.limelight = hardwareMap.get(Limelight3A.class, RobotConstants.Hardware.LIME_LIGHT);
+            if (this.limelight != null) {
+                this.limelight.setPollRateHz(100);
+                this.limelight.start();
+            }
+        } catch (Exception ignored) {}
     }
 
     public Limelight3A getLimelight() {
         return limelight;
     }
 
+    public boolean isConnected() {
+        return limelight != null && limelight.isConnected();
+    }
+
     public double getShooterSpeedUsingLL() {
-        return Math.sqrt(1 / limelight.getLatestResult().getTa()) * RobotConstants.Tuning.TA_TO_SPEED;
+        if (limelight != null && limelight.getLatestResult() != null) {
+            return Math.sqrt(1 / limelight.getLatestResult().getTa()) * RobotConstants.Tuning.TA_TO_SPEED;
+        }
+        return 0.0;
     }
 
     public LLResult getLimelightResult() {
-        return limelight.getLatestResult();
+        return limelight != null ? limelight.getLatestResult() : null;
     }
 }
