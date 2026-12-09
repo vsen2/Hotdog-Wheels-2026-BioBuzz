@@ -14,12 +14,12 @@ import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * Subsystem responsible for controlling the robot's dual shooter mechanism
- * (top and bottom flywheel motors), gate servo, and back intake feeder motor.
+ * (top and bottom flywheel motors) using DcMotorEx closed-loop PIDF control and gate servo.
  */
 public class ShooterSubsystem extends SubsystemBase {
-    private DcMotorEx shooterMotor;     // Top motor ("shooterTop")
-    private DcMotorEx shooterMotor2;    // Bottom motor ("shooterBottom")
-    private Servo gate;                  // Gate servo ("gate")
+    private DcMotorEx shooterMotor;  // Top motor ("shooterTop")
+    private DcMotorEx shooterMotor2; // Bottom motor ("shooterBottom")
+    private Servo gate;               // Gate servo ("gate")
     private final Motor intakeMotorBack; // Back intake motor ("intakeBack")
 
     private double setpoint = 0.0;         // Target speed starts at 0.0 (OFF)
@@ -31,7 +31,7 @@ public class ShooterSubsystem extends SubsystemBase {
 
     // PIDF Coefficients for Velocity Control
     public static double P = 10.0;
-    public static double I = 3.0;
+    public static double I = 0.0;
     public static double D = 0.0;
     public static double F = 12.0;
 
@@ -39,7 +39,7 @@ public class ShooterSubsystem extends SubsystemBase {
     public static double MAX_TICKS_PER_SEC = 2800.0;
 
     /**
-     * Standard constructor for dual shooter motors and back intake motor using HardwareMap and Telemetry.
+     * Standard constructor for dual shooter DcMotorEx motors using HardwareMap and Telemetry.
      */
     public ShooterSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
         this.telemetry = telemetry;
@@ -145,7 +145,6 @@ public class ShooterSubsystem extends SubsystemBase {
 
     /**
      * Set target flywheel motor speed (normalized 0.0 to 1.0).
-     * Automatically turns on the back intake motor ONLY when shooter motors are ON.
      */
     public void setShooterMotor(double speed) {
         this.setpoint = Math.max(0.0, Math.min(1.0, speed));
@@ -161,6 +160,31 @@ public class ShooterSubsystem extends SubsystemBase {
         // Back intake motor turns ON only when shooter motors are ON (> 0.0)
         if (intakeMotorBack != null) {
             if (this.setpoint > 0.0) {
+                intakeMotorBack.set(RobotConstants.Teleop.INTAKE_SPEED);
+            } else {
+                intakeMotorBack.set(0.0);
+            }
+        }
+    }
+
+    /**
+     * Sets target shooter velocity directly by target RPM (e.g. 3600 RPM).
+     *
+     * @param targetRPM Desired motor speed in RPM (e.g. 3600.0)
+     */
+    public void setShooterTargetRPM(double targetRPM) {
+        double cpr = 28.0; // counts per revolution for goBILDA motor
+        double targetTicksPerSec = (targetRPM * cpr) / 60.0;
+        this.setpoint = targetTicksPerSec / MAX_TICKS_PER_SEC;
+
+        if (shooterMotor != null) {
+            shooterMotor.setVelocity(targetTicksPerSec);
+        }
+        if (shooterMotor2 != null) {
+            shooterMotor2.setVelocity(targetTicksPerSec);
+        }
+        if (intakeMotorBack != null) {
+            if (targetRPM > 0.0) {
                 intakeMotorBack.set(RobotConstants.Teleop.INTAKE_SPEED);
             } else {
                 intakeMotorBack.set(0.0);
@@ -242,6 +266,18 @@ public class ShooterSubsystem extends SubsystemBase {
     public double getRPM2() {
         if (shooterMotor2 != null) {
             double ticksPerSec = shooterMotor2.getVelocity();
+            double cpr = 28.0; // goBILDA bare motor encoder counts per revolution
+            return Math.abs((ticksPerSec * 60.0) / cpr);
+        }
+        return 0.0;
+    }
+
+    /**
+     * Calculates actual RPM for the back intake motor from encoder velocity.
+     */
+    public double getIntakeBackRPM() {
+        if (intakeMotorBack != null) {
+            double ticksPerSec = intakeMotorBack.getCorrectedVelocity();
             double cpr = 28.0; // goBILDA bare motor encoder counts per revolution
             return Math.abs((ticksPerSec * 60.0) / cpr);
         }

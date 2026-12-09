@@ -25,6 +25,18 @@ public class IntakeSubsystem extends SubsystemBase {
         intakeMotorFront.set(0);
     }
 
+    /**
+     * Calculates actual RPM for the front intake motor from encoder velocity.
+     */
+    public double getRPM() {
+        if (intakeMotorFront != null) {
+            double ticksPerSec = intakeMotorFront.getCorrectedVelocity();
+            double cpr = 28.0; // goBILDA motor encoder CPR
+            return Math.abs((ticksPerSec * 60.0) / cpr);
+        }
+        return 0.0;
+    }
+
     public Motor getIntakeMotorFront() {
         return intakeMotorFront;
     }

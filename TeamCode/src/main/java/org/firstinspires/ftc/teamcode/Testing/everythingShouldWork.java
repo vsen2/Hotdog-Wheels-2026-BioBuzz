@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.Testing;
 
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -29,11 +31,17 @@ public class everythingShouldWork extends CommandOpMode {
     private ShooterSubsystem shooterSubsystem;
     private TurretSubsystem turretSubsystem;
     private LimeLightSubsystem limelightSubsystem;
+    private TurretDefaultCommand turretDefaultCommand;
     private GamepadEx driver;
+    private TelemetryManager telemetryM;
+
+    // Desired constant RPM setting for the shooter flywheels
+    private static final double DESIRED_SHOOTER_RPM = 2200.0;
 
     @Override
     public void initialize() {
-        // Initialize Subsystems & Gamepad
+        // Initialize Panels Telemetry, Subsystems & Gamepad
+        telemetryM         = PanelsTelemetry.INSTANCE.getTelemetry();
         turretSubsystem    = new TurretSubsystem(hardwareMap);
         limelightSubsystem = new LimeLightSubsystem(hardwareMap);
         chassisSubsystem   = new ChassisSubsystem(hardwareMap);
@@ -41,7 +49,7 @@ public class everythingShouldWork extends CommandOpMode {
         shooterSubsystem   = new ShooterSubsystem(hardwareMap, telemetry);
         driver             = new GamepadEx(gamepad1);
 
-        // Set Default Chassis Command (Field-Oriented Drive with Y-button Slow Mode 60%)
+        // Set Default Chassis Command (Field-Oriented Drive with Y-button Slow Mode 50%)
         chassisSubsystem.setDefaultCommand(new RunCommand(() -> {
             double multiplier = gamepad1.y ? 0.5 : 1.0;
             double forward    = -driver.getLeftY() * multiplier;
@@ -53,12 +61,23 @@ public class everythingShouldWork extends CommandOpMode {
         // Set Default Shooter Command (Continuously maintains target flywheel speed)
         shooterSubsystem.setDefaultCommand(new ShooterDefaultCommand(shooterSubsystem));
 
-        // Set Default Turret Command (Auto-aims turret at AprilTag using Limelight)
-        turretSubsystem.setDefaultCommand(new TurretDefaultCommand(turretSubsystem, limelightSubsystem));
+        // Set Default Turret Command (Auto-aims turret at alliance cluster middle using Limelight)
+        turretDefaultCommand = new TurretDefaultCommand(turretSubsystem, limelightSubsystem, TurretDefaultCommand.Alliance.BLUE);
+        turretSubsystem.setDefaultCommand(turretDefaultCommand);
 
         // Bind Reset Yaw (Field-Oriented Reset) to DPAD RIGHT
         driver.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT)
                 .whenPressed(new InstantCommand(chassisSubsystem::resetYaw, chassisSubsystem));
+
+        // Bind Toggle Alliance (BLUE <-> RED Cluster Target) to DPAD UP
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_UP)
+                .whenPressed(new InstantCommand(() -> {
+                    if (turretDefaultCommand.getAlliance() == TurretDefaultCommand.Alliance.BLUE) {
+                        turretDefaultCommand.setAlliance(TurretDefaultCommand.Alliance.RED);
+                    } else {
+                        turretDefaultCommand.setAlliance(TurretDefaultCommand.Alliance.BLUE);
+                    }
+                }));
 
         // Bind Intake to Button A (Run intake & 1% reverse shooter anti-jam while held)
         driver.getGamepadButton(GamepadKeys.Button.A)
@@ -68,13 +87,13 @@ public class everythingShouldWork extends CommandOpMode {
         driver.getGamepadButton(GamepadKeys.Button.X)
                 .whileHeld(new SpitCommand(intakeSubsystem));
 
-        // Bind Shooter Motor to Button B (Press B to toggle shooter ON / OFF)
+        // Bind Shooter Motor to Button B (Press B to toggle shooter ON / OFF maintaining DESIRED_SHOOTER_RPM)
         driver.getGamepadButton(GamepadKeys.Button.B)
                 .whenPressed(new InstantCommand(() -> {
                     if (shooterSubsystem.getTargetSpeed() > 0.0) {
                         shooterSubsystem.stopShooter();
                     } else {
-                        shooterSubsystem.setShooterMotor(0.85);
+                        shooterSubsystem.setShooterTargetRPM(DESIRED_SHOOTER_RPM);
                     }
                 }, shooterSubsystem));
 
@@ -89,17 +108,23 @@ public class everythingShouldWork extends CommandOpMode {
 
         telemetry.addData("Status", "Running everythingShouldWork OpMode");
         telemetry.update();
+        telemetryM.addData("Status", "Running everythingShouldWork OpMode");
+        telemetryM.update(telemetry);
     }
 
     @Override
     public void run() {
         super.run();
+        // Update both standard Driver Station telemetry and Panels dashboard
+        telemetry.addData("Team Colour", turretDefaultCommand.getAlliance());
         telemetry.addData("Drive Mode", gamepad1.y ? "slow" : "fast");
-        telemetry.addData("Shooter Motors RPM", "Top: %.0f RPM | Bottom: %.0f RPM", shooterSubsystem.getRPM(), shooterSubsystem.getRPM2());
+        telemetry.addData("Target Shooter RPM", "%.0f RPM", DESIRED_SHOOTER_RPM);
+        telemetry.addData("Shooter Top RPM", "%.0f RPM", shooterSubsystem.getRPM());
+        telemetry.addData("Shooter Bottom RPM", "%.0f RPM", shooterSubsystem.getRPM2());
+        telemetry.addData("Intake Front RPM", "%.0f RPM", intakeSubsystem.getRPM());
+        telemetry.addData("Intake Back RPM", "%.0f RPM", shooterSubsystem.getIntakeBackRPM());
         telemetry.addData("Turret Servo Angle", "%.1f°", turretSubsystem.getAngle());
-        telemetry.addData("Gate Servo State", "%s (Pos: %.2f)", 
-                shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED",
-                shooterSubsystem.getGatePosition());
+        telemetry.addData("Gate Servo State", "%s", shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED");
 
         // Limelight Hardware Connection & AprilTag Detection Telemetry
         boolean isConnected = limelightSubsystem.isConnected();
@@ -109,14 +134,25 @@ public class everythingShouldWork extends CommandOpMode {
         if (isConnected && result != null && result.isValid()) {
             List<LLResultTypes.FiducialResult> aprilTags = result.getFiducialResults();
             if (!aprilTags.isEmpty()) {
-                telemetry.addData("AprilTag Status", "Detected (ID: %d)", aprilTags.get(0).getFiducialId());
+                telemetry.addData("AprilTag Status", "Detected (ID: %d) ", aprilTags.get(0).getFiducialId());
             } else {
-                telemetry.addData("AprilTag Status", "Target Seen (No AprilTag)");
+                telemetry.addData("AprilTag Status", "Target Seen (No AprilTag) ");
             }
         } else {
-            telemetry.addData("AprilTag Status", isConnected ? "Searching..." : "Offline");
+            telemetry.addData("AprilTag Status", isConnected ? "Searching... " : "Offline ");
         }
 
         telemetry.update();
+
+        // Also update Panels dashboard
+        telemetryM.addData("Team Colour", turretDefaultCommand.getAlliance());
+        telemetryM.addData("Drive Mode", gamepad1.y ? "slow" : "fast");
+        telemetryM.addData("Target Shooter RPM", DESIRED_SHOOTER_RPM);
+        telemetryM.addData("Shooter Top RPM", shooterSubsystem.getRPM());
+        telemetryM.addData("Shooter Bottom RPM", shooterSubsystem.getRPM2());
+        telemetryM.addData("Turret Servo Angle", turretSubsystem.getAngle());
+        telemetryM.addData("Gate Servo State", shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED");
+        telemetryM.addData("Limelight Hardware", isConnected ? "Connected" : "Disconnected");
+        telemetryM.update(telemetry);
     }
 }
