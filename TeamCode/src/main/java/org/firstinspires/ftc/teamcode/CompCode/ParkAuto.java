@@ -59,6 +59,9 @@ public class ParkAuto extends LinearOpMode {
         // 5. Wait for driver to press INIT and START on Driver Station
         waitForStart();
 
+        // 6. Lock Turret dead-center at 900 degrees for the entire autonomous
+        turretSubsystem.setAngle(900.0);
+
         ElapsedTime timer = new ElapsedTime();
 
         // -------------------------------------------------------------
@@ -71,7 +74,6 @@ public class ParkAuto extends LinearOpMode {
             CommandScheduler.getInstance().run();
             follower.update();
             shooterSubsystem.setShooterTargetRPM(GOAL_RPM);
-            turretAutoAim.execute(); // Turret locks onto AprilTag
 
             double m1RPM = shooterSubsystem.getRPM();
             double m2RPM = shooterSubsystem.getRPM2();
@@ -94,7 +96,6 @@ public class ParkAuto extends LinearOpMode {
             CommandScheduler.getInstance().run();
             follower.update();
             shooterSubsystem.setShooterTargetRPM(GOAL_RPM);
-            turretAutoAim.execute(); // Turret maintains AprilTag lock while shooting
 
             double m1RPM = shooterSubsystem.getRPM();
             double m2RPM = shooterSubsystem.getRPM2();
@@ -124,7 +125,6 @@ public class ParkAuto extends LinearOpMode {
         while (opModeIsActive() && follower.isBusy()) {
             CommandScheduler.getInstance().run();
             follower.update();
-            turretAutoAim.execute(); // Turret continues auto-aiming
 
             telemetryM.addData("Status", "Step 4/4: Moving to Parking Spot");
             telemetryM.addData("Robot Pose X", follower.getPose().getX());

@@ -29,11 +29,11 @@ public class ShooterSubsystem extends SubsystemBase {
     public static final double OPEN_POSITION = RobotConstants.Teleop.FEED;        // Position when open (0.5)
     public static final double CLOSED_POSITION = RobotConstants.Teleop.STOW_FEEDER; // Position when closed (0.0)
 
-    // PIDF Coefficients for Velocity Control
-    public static double P = 10.0;
+    // PIDF Coefficients for Custom Software Velocity Control
+    public static double P = 26.0;
     public static double I = 0.0;
     public static double D = 0.0;
-    public static double F = 12.0;
+    public static double F = 0.000510;
 
     // Maximum achievable velocity in encoder ticks per second (~2800 ticks/sec for 6000 RPM goBILDA motor)
     public static double MAX_TICKS_PER_SEC = 2800.0;
@@ -47,14 +47,16 @@ public class ShooterSubsystem extends SubsystemBase {
         try {
             this.shooterMotor = hardwareMap.get(DcMotorEx.class, RobotConstants.Hardware.SHOOTER_MOTOR_1);
             this.shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-            this.shooterMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            // Must use RUN_WITHOUT_ENCODER for custom PIDF loop!
+            this.shooterMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             this.shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         } catch (Exception ignored) {}
 
         try {
             this.shooterMotor2 = hardwareMap.get(DcMotorEx.class, RobotConstants.Hardware.SHOOTER_MOTOR_2);
             this.shooterMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
-            this.shooterMotor2.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            // Must use RUN_WITHOUT_ENCODER for custom PIDF loop!
+            this.shooterMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             this.shooterMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
         } catch (Exception ignored) {}
 
@@ -89,13 +91,13 @@ public class ShooterSubsystem extends SubsystemBase {
         try {
             this.shooterMotor = hardwareMap.get(DcMotorEx.class, motor1Name);
             this.shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
-            this.shooterMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            this.shooterMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         } catch (Exception ignored) {}
 
         try {
             this.shooterMotor2 = hardwareMap.get(DcMotorEx.class, motor2Name);
             this.shooterMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
-            this.shooterMotor2.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            this.shooterMotor2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         } catch (Exception ignored) {}
 
         this.intakeMotorBack = new Motor(hardwareMap, RobotConstants.Hardware.INTAKE_MOTOR_BACK);
@@ -128,18 +130,34 @@ public class ShooterSubsystem extends SubsystemBase {
      */
     public void setPIDF(double p, double i, double d, double f) {
         P = p; I = i; D = d; F = f;
-        PIDFCoefficients coefficients = new PIDFCoefficients(p, i, d, f);
-        if (shooterMotor != null) {
-            shooterMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, coefficients);
-        }
-        if (shooterMotor2 != null) {
-            shooterMotor2.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, coefficients);
-        }
     }
 
     @Override
     public void periodic() {
         super.periodic();
+        
+        // Execute the custom software PIDF loop
+        if (setpoint > 0.0) {
+            double targetVelocityTicksPerSec = this.setpoint * MAX_TICKS_PER_SEC;
+            
+            double m1Vel = shooterMotor != null ? Math.abs(shooterMotor.getVelocity()) : 0.0;
+            double m2Vel = shooterMotor2 != null ? Math.abs(shooterMotor2.getVelocity()) : 0.0;
+            double avgVel = (shooterMotor != null && shooterMotor2 != null) ? (m1Vel + m2Vel) / 2.0 : (shooterMotor != null ? m1Vel : m2Vel);
+            
+            double errorTicks = targetVelocityTicksPerSec - avgVel;
+            
+            // Calculate custom PIDF power
+            double power = (errorTicks * P) + (targetVelocityTicksPerSec * F);
+            power = Math.max(0.0, Math.min(1.0, power));
+            
+            if (shooterMotor != null) {
+                shooterMotor.setPower(power);
+            }
+            if (shooterMotor2 != null) {
+                shooterMotor2.setPower(power);
+            }
+        }
+        
         updateTelemetry();
     }
 
@@ -148,13 +166,10 @@ public class ShooterSubsystem extends SubsystemBase {
      */
     public void setShooterMotor(double speed) {
         this.setpoint = Math.max(0.0, Math.min(1.0, speed));
-        double targetVelocityTicksPerSec = this.setpoint * MAX_TICKS_PER_SEC;
-
-        if (shooterMotor != null) {
-            shooterMotor.setVelocity(targetVelocityTicksPerSec);
-        }
-        if (shooterMotor2 != null) {
-            shooterMotor2.setVelocity(targetVelocityTicksPerSec);
+        
+        if (this.setpoint == 0.0) {
+            if (shooterMotor != null) shooterMotor.setPower(0.0);
+            if (shooterMotor2 != null) shooterMotor2.setPower(0.0);
         }
 
         // Back intake motor turns ON only when shooter motors are ON (> 0.0)
@@ -173,16 +188,18 @@ public class ShooterSubsystem extends SubsystemBase {
      * @param targetRPM Desired motor speed in RPM (e.g. 3600.0)
      */
     public void setShooterTargetRPM(double targetRPM) {
-        double cpr = 28.0; // counts per revolution for goBILDA motor
+        // Must convert RPM to ticks per second (1 sec = RPM * CPR / 60)
+        double cpr = 28.0; 
         double targetTicksPerSec = (targetRPM * cpr) / 60.0;
+        
+        // This setpoint logic ensures the intake triggers correctly based on whether it is ON or OFF
         this.setpoint = targetTicksPerSec / MAX_TICKS_PER_SEC;
 
-        if (shooterMotor != null) {
-            shooterMotor.setVelocity(targetTicksPerSec);
+        if (targetRPM == 0.0) {
+            if (shooterMotor != null) shooterMotor.setPower(0.0);
+            if (shooterMotor2 != null) shooterMotor2.setPower(0.0);
         }
-        if (shooterMotor2 != null) {
-            shooterMotor2.setVelocity(targetTicksPerSec);
-        }
+        
         if (intakeMotorBack != null) {
             if (targetRPM > 0.0) {
                 intakeMotorBack.set(RobotConstants.Teleop.INTAKE_SPEED);
@@ -341,15 +358,8 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
     private void updateTelemetry() {
-        if (telemetry != null) {
-            telemetry.addData("Shooter Target Speed", "%.2f (%.0f%%)", getTargetSpeed(), getTargetSpeed() * 100);
-            telemetry.addData("Shooter Motor 1 RPM", "%.0f RPM", getRPM());
-            if (shooterMotor2 != null) {
-                telemetry.addData("Shooter Motor 2 RPM", "%.0f RPM", getRPM2());
-            }
-            if (gate != null) {
-                telemetry.addData("Gate Position", "%.2f (%s)", getGatePosition(), isGateOpen() ? "OPEN" : "CLOSED");
-            }
+        if (telemetry != null && gate != null) {
+            telemetry.addData("Gate Position", "%.2f (%s)", getGatePosition(), isGateOpen() ? "OPEN" : "CLOSED");
         }
     }
 }

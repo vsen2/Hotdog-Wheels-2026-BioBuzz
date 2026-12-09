@@ -79,21 +79,21 @@ public class everythingShouldWork extends CommandOpMode {
                     }
                 }));
 
-        // Bind Intake to Button A (Run intake & 1% reverse shooter anti-jam while held)
-        driver.getGamepadButton(GamepadKeys.Button.A)
-                .whileHeld(new IntakeCommand(intakeSubsystem, shooterSubsystem));
-
         // Bind Spit to Button X (Run while held)
         driver.getGamepadButton(GamepadKeys.Button.X)
                 .whileHeld(new SpitCommand(intakeSubsystem));
 
-        // Bind Shooter Motor to Button B (Press B to toggle shooter ON / OFF maintaining DESIRED_SHOOTER_RPM)
+        // Bind Intake A (Press A to toggle intake)
+        driver.getGamepadButton(GamepadKeys.Button.A)
+                .whileHeld(new IntakeCommand(intakeSubsystem, shooterSubsystem));
+
+        // Bind Shooter Motor to Button B (Press B to toggle shooter at 2000 RPM)
         driver.getGamepadButton(GamepadKeys.Button.B)
                 .whenPressed(new InstantCommand(() -> {
                     if (shooterSubsystem.getTargetSpeed() > 0.0) {
                         shooterSubsystem.stopShooter();
                     } else {
-                        shooterSubsystem.setShooterTargetRPM(DESIRED_SHOOTER_RPM);
+                        shooterSubsystem.setShooterTargetRPM(3500);
                     }
                 }, shooterSubsystem));
 
@@ -121,10 +121,8 @@ public class everythingShouldWork extends CommandOpMode {
         telemetry.addData("Target Shooter RPM", "%.0f RPM", DESIRED_SHOOTER_RPM);
         telemetry.addData("Shooter Top RPM", "%.0f RPM", shooterSubsystem.getRPM());
         telemetry.addData("Shooter Bottom RPM", "%.0f RPM", shooterSubsystem.getRPM2());
-        telemetry.addData("Intake Front RPM", "%.0f RPM", intakeSubsystem.getRPM());
-        telemetry.addData("Intake Back RPM", "%.0f RPM", shooterSubsystem.getIntakeBackRPM());
-        telemetry.addData("Turret Servo Angle", "%.1f°", turretSubsystem.getAngle());
-        telemetry.addData("Gate Servo State", "%s", shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED");
+        telemetry.addData("Turret Angle", "%.1f°", turretSubsystem.getAngle());
+        telemetry.addData("Gate", "%s", shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED");
 
         // Limelight Hardware Connection & AprilTag Detection Telemetry
         boolean isConnected = limelightSubsystem.isConnected();
@@ -144,15 +142,5 @@ public class everythingShouldWork extends CommandOpMode {
 
         telemetry.update();
 
-        // Also update Panels dashboard
-        telemetryM.addData("Team Colour", turretDefaultCommand.getAlliance());
-        telemetryM.addData("Drive Mode", gamepad1.y ? "slow" : "fast");
-        telemetryM.addData("Target Shooter RPM", DESIRED_SHOOTER_RPM);
-        telemetryM.addData("Shooter Top RPM", shooterSubsystem.getRPM());
-        telemetryM.addData("Shooter Bottom RPM", shooterSubsystem.getRPM2());
-        telemetryM.addData("Turret Servo Angle", turretSubsystem.getAngle());
-        telemetryM.addData("Gate Servo State", shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED");
-        telemetryM.addData("Limelight Hardware", isConnected ? "Connected" : "Disconnected");
-        telemetryM.update(telemetry);
     }
 }
