@@ -77,8 +77,6 @@ Special thanks to the FTC open-source community for providing high-quality tools
 *  **[SolversLib](https://github.com/SeattleSolvers/SolversLib)** (`v0.3.4`) by **Team 18367 Seattle Solvers**
   * Lightweight Command-Based framework, Gamepad wrappers, PID controllers, and hardware utilities.
 
-*  **Panels Telemetry & Field** (`v1.1.0`) by **ByLazar**
-  * High-performance telemetry management, field visualization, and configurable panels.
 
 *  **[FTC Dashboard](https://github.com/acmerobotics/ftc-dashboard)** by **Acmerobotics**
   * Live telemetry graphs, camera video streaming, and real-time field rendering.

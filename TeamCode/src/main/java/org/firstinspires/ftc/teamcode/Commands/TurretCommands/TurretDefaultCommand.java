@@ -34,7 +34,7 @@ public class TurretDefaultCommand extends CommandBase {
     // Tuning constants
     private static final double kP = 0.35;          // Proportional tracking gain
     private static final double DEADBAND = 3.0;     // Deadband threshold in degrees
-    private static final double MAX_STEP = 35.0;    // Max degrees per tick
+    private static final double MAX_STEP = 40.0;    // Max degrees per tick
 
     public TurretDefaultCommand(TurretSubsystem turret, LimeLightSubsystem limelight, Alliance alliance) {
         this.turret = turret;

@@ -1,8 +1,6 @@
 package org.firstinspires.ftc.teamcode.Commands.ChassisCommands;
 
-import com.bylazar.telemetry.TelemetryManager;
 import com.seattlesolvers.solverslib.command.CommandBase;
-import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 
 import org.firstinspires.ftc.teamcode.Subsystems.ChassisSubsystem;
 
@@ -12,18 +10,14 @@ import org.firstinspires.ftc.teamcode.Subsystems.ChassisSubsystem;
 public class RobotDefaultCommands extends CommandBase {
     @SuppressWarnings({"PMD.UnusedPrivateField", "PMD.SingularField"})
     ChassisSubsystem chassisSubsystem;
-    TelemetryManager telemetryManager;
-    GamepadEx gamepadEx;
 
     /**
      *
      * @param chassisSubsystem drive subsystem
-     * @param telemetryManager telemetry
      */
 
-    public RobotDefaultCommands(ChassisSubsystem chassisSubsystem, TelemetryManager telemetryManager){
+    public RobotDefaultCommands(ChassisSubsystem chassisSubsystem){
         this.chassisSubsystem = chassisSubsystem;
-        this.telemetryManager = telemetryManager;
         addRequirements(chassisSubsystem);
     }
 

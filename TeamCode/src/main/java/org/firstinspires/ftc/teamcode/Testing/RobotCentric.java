@@ -6,10 +6,12 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.seattlesolvers.solverslib.command.CommandOpMode;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.RunCommand;
+import com.seattlesolvers.solverslib.command.button.Trigger;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
-import org.firstinspires.ftc.teamcode.Commands.IntakeCommands.IntakeCommand;
+import org.firstinspires.ftc.teamcode.Commands.IntakeCommands.BothIntakeCommand;
+import org.firstinspires.ftc.teamcode.Commands.IntakeCommands.FrontIntakeCommand;
 import org.firstinspires.ftc.teamcode.Commands.IntakeCommands.SpitCommand;
 import org.firstinspires.ftc.teamcode.Commands.ShooterCommands.ShooterDefaultCommand;
 import org.firstinspires.ftc.teamcode.Commands.TurretCommands.TurretDefaultCommand;
@@ -21,7 +23,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.TurretSubsystem;
 
 import java.util.List;
 
-@TeleOp(name = "robotCentric", group = "TeleOp")
+@TeleOp(name = "robotCentricDrive", group = "Testing")
 public class RobotCentric extends CommandOpMode {
 
     private ChassisSubsystem chassisSubsystem;
@@ -29,7 +31,11 @@ public class RobotCentric extends CommandOpMode {
     private ShooterSubsystem shooterSubsystem;
     private TurretSubsystem turretSubsystem;
     private LimeLightSubsystem limelightSubsystem;
+    private TurretDefaultCommand turretDefaultCommand;
     private GamepadEx driver;
+
+    // Desired constant RPM setting for the shooter flywheels
+    private static final double DESIRED_SHOOTER_RPM = 2200.0;
 
     @Override
     public void initialize() {
@@ -38,10 +44,10 @@ public class RobotCentric extends CommandOpMode {
         limelightSubsystem = new LimeLightSubsystem(hardwareMap);
         chassisSubsystem   = new ChassisSubsystem(hardwareMap);
         intakeSubsystem    = new IntakeSubsystem(hardwareMap);
-        shooterSubsystem   = new ShooterSubsystem(hardwareMap, telemetry);
+        shooterSubsystem   = new ShooterSubsystem(hardwareMap);
         driver             = new GamepadEx(gamepad1);
 
-        // Set Default Chassis Command (Robot-Oriented Drive)
+        // Set Default Chassis Command (robot centric drive mode)
         chassisSubsystem.setDefaultCommand(new RunCommand(() -> {
             double forward = -driver.getLeftY();
             double strafe  = driver.getLeftX();
@@ -52,25 +58,45 @@ public class RobotCentric extends CommandOpMode {
         // Set Default Shooter Command (Continuously maintains target flywheel speed)
         shooterSubsystem.setDefaultCommand(new ShooterDefaultCommand(shooterSubsystem));
 
-        // Set Default Turret Command (Auto-aims turret at AprilTag using Limelight)
-        turretSubsystem.setDefaultCommand(new TurretDefaultCommand(turretSubsystem, limelightSubsystem));
+        // Set Default Turret Command (Auto-aims turret at alliance cluster middle using Limelight)
+        turretDefaultCommand = new TurretDefaultCommand(turretSubsystem, limelightSubsystem, TurretDefaultCommand.Alliance.BLUE);
+        turretSubsystem.setDefaultCommand(turretDefaultCommand);
 
         // Bind Reset Yaw (Field-Oriented Reset) to DPAD RIGHT
         driver.getGamepadButton(GamepadKeys.Button.DPAD_RIGHT)
                 .whenPressed(new InstantCommand(chassisSubsystem::resetYaw, chassisSubsystem));
 
-        // Bind Intake to Button A (Run while held)
-        driver.getGamepadButton(GamepadKeys.Button.A)
-                .whileHeld(new IntakeCommand(intakeSubsystem));
+        // Bind Toggle Alliance (BLUE <-> RED Cluster Target) to DPAD UP
+        driver.getGamepadButton(GamepadKeys.Button.DPAD_UP)
+                .whenPressed(new InstantCommand(() -> {
+                    if (turretDefaultCommand.getAlliance() == TurretDefaultCommand.Alliance.BLUE) {
+                        turretDefaultCommand.setAlliance(TurretDefaultCommand.Alliance.RED);
+                    } else {
+                        turretDefaultCommand.setAlliance(TurretDefaultCommand.Alliance.BLUE);
+                    }
+                }));
 
-        // Bind Spit to Button X (Run while held)
+        // Bind Front Intake Motor to Button A (Run front intake while held)
+        driver.getGamepadButton(GamepadKeys.Button.A)
+                .whileHeld(new FrontIntakeCommand(intakeSubsystem));
+
+        // Bind Both Intake Motors to Left Trigger (Run front & back intake while held)
+        new Trigger(() -> gamepad1.left_trigger > 0.2)
+                .whileActiveOnce(new BothIntakeCommand(intakeSubsystem, shooterSubsystem));
+
+        // Bind Shooter Toggle to Button B (Press B to toggle shooter ON/OFF using PF setpoint)
+        driver.getGamepadButton(GamepadKeys.Button.B)
+                .whenPressed(new InstantCommand(() -> {
+                    if (shooterSubsystem.getTargetSpeed() > 0.0) {
+                        shooterSubsystem.stopShooter();
+                    } else {
+                        shooterSubsystem.setShooterTargetRPM(DESIRED_SHOOTER_RPM);
+                    }
+                }, shooterSubsystem));
+
+        // Bind Spit both intake motors to Button X (Run both in reverse while held)
         driver.getGamepadButton(GamepadKeys.Button.X)
                 .whileHeld(new SpitCommand(intakeSubsystem));
-
-        // Bind Shooter Motor to Button B (Spins shooter motor at 1.0 while held, stops when released)
-        driver.getGamepadButton(GamepadKeys.Button.B)
-                .whileHeld(new RunCommand(() -> shooterSubsystem.setShooterMotor(1.0), shooterSubsystem))
-                .whenReleased(new InstantCommand(() -> shooterSubsystem.setShooterMotor(0.0), shooterSubsystem));
 
         // Bind Gate Servo to Right Bumper (Open gate while held, closed when released / default)
         driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER)
@@ -88,12 +114,13 @@ public class RobotCentric extends CommandOpMode {
     @Override
     public void run() {
         super.run();
+        // Update standard Driver Station telemetry
+        telemetry.addData("Team Colour", turretDefaultCommand.getAlliance());
         telemetry.addData("Drive Mode", gamepad1.y ? "slow" : "fast");
-        telemetry.addData("Shooter Motors RPM", "Top: %.0f RPM | Bottom: %.0f RPM", shooterSubsystem.getRPM(), shooterSubsystem.getRPM2());
-        telemetry.addData("Turret Servo Angle", "%.1f°", turretSubsystem.getAngle());
-        telemetry.addData("Gate Servo State", "%s (Pos: %.2f)",
-                shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED",
-                shooterSubsystem.getGatePosition());
+        telemetry.addData("Target Shooter RPM", "%.0f RPM", DESIRED_SHOOTER_RPM);
+        telemetry.addData("Shooter RPM", "%.0f RPM", shooterSubsystem.getRPM());
+        telemetry.addData("Turret Angle", "%.1f°", turretSubsystem.getAngle());
+        telemetry.addData("Gate", "%s", shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED");
 
         // Limelight Hardware Connection & AprilTag Detection Telemetry
         boolean isConnected = limelightSubsystem.isConnected();
@@ -103,14 +130,15 @@ public class RobotCentric extends CommandOpMode {
         if (isConnected && result != null && result.isValid()) {
             List<LLResultTypes.FiducialResult> aprilTags = result.getFiducialResults();
             if (!aprilTags.isEmpty()) {
-                telemetry.addData("AprilTag Status", "Detected (ID: %d)", aprilTags.get(0).getFiducialId());
+                telemetry.addData("AprilTag Status", "Detected (ID: %d) ", aprilTags.get(0).getFiducialId());
             } else {
-                telemetry.addData("AprilTag Status", "Target Seen (No AprilTag)");
+                telemetry.addData("AprilTag Status", "Target Seen (No AprilTag) ");
             }
         } else {
-            telemetry.addData("AprilTag Status", isConnected ? "Searching..." : "Offline");
+            telemetry.addData("AprilTag Status", isConnected ? "Searching... " : "Offline ");
         }
 
         telemetry.update();
+
     }
 }

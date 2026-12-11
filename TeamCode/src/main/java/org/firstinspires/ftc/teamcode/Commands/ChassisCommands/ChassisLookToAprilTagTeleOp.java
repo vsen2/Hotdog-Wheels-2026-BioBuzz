@@ -1,6 +1,5 @@
 package org.firstinspires.ftc.teamcode.Commands.ChassisCommands;
 
-import com.bylazar.telemetry.TelemetryManager;
 import com.seattlesolvers.solverslib.command.CommandBase;
 import com.seattlesolvers.solverslib.controller.PIDController;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
@@ -17,14 +16,12 @@ public class ChassisLookToAprilTagTeleOp extends CommandBase {
     ChassisSubsystem chassis;
     LimeLightSubsystem limelight;
     PIDController hPID;
-    TelemetryManager telemetryManager;
     GamepadEx gamepadEx;
 
     public ChassisLookToAprilTagTeleOp(ChassisSubsystem chassisSubsystem,
-                                       LimeLightSubsystem limelight, TelemetryManager telemetry,
+                                       LimeLightSubsystem limelight,
                                        GamepadEx gamepadEx){
         chassis = chassisSubsystem;
-        this.telemetryManager = telemetry;
         this.limelight = limelight;
         this.gamepadEx = gamepadEx;
         this.hPID = new PIDController(

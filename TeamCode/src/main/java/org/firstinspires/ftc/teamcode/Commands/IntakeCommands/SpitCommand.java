@@ -1,16 +1,15 @@
 package org.firstinspires.ftc.teamcode.Commands.IntakeCommands;
 
 import com.seattlesolvers.solverslib.command.CommandBase;
-
 import org.firstinspires.ftc.teamcode.Subsystems.IntakeSubsystem;
 
 /**
- * Command that reverses the intake mechanism to eject/spit out game pieces
- * and stops it when ended.
+ * Command that reverses both front and back intake mechanisms to eject/spit out game pieces.
  */
 public class SpitCommand extends CommandBase {
-    IntakeSubsystem intake;
-    public SpitCommand(IntakeSubsystem intake){
+    private final IntakeSubsystem intake;
+
+    public SpitCommand(IntakeSubsystem intake) {
         this.intake = intake;
         addRequirements(intake);
     }
@@ -18,7 +17,7 @@ public class SpitCommand extends CommandBase {
     @Override
     public void initialize() {
         super.initialize();
-        intake.spit();
+        intake.spitBoth();
     }
 
     @Override

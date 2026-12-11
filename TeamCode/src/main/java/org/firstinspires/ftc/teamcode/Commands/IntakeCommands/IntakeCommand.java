@@ -5,7 +5,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.ShooterSubsystem;
 
 /**
- * Command that activates the intake mechanism to pull game pieces in
+ * Command that activates both front and back intake mechanisms to pull game pieces in
  * and runs shooter in reverse at 1% speed (-0.01) if shooter is off.
  */
 public class IntakeCommand extends CommandBase {
@@ -25,7 +25,7 @@ public class IntakeCommand extends CommandBase {
     @Override
     public void initialize() {
         super.initialize();
-        intake.intake();
+        intake.intakeBoth();
     }
 
     @Override

@@ -29,7 +29,7 @@ public class PIDFshooterTesting extends OpMode {
     // F cannot be 0 if you expect the motor to move in RUN_USING_ENCODER! 
     // F acts as the baseline power.
     public double F = 0.00035; // Example custom F
-    public double P = 0.0001;  // Example custom P
+    public double P = 0.005;   // Custom P gain
 
     // Step size tuning granularity ({10.0, 1.0, 0.1, 0.01, 0.001})
     private final double[] stepSizes = {10.0, 1.0, 0.1, 0.01, 0.001, 0.0001, 0.00001};
@@ -141,7 +141,7 @@ public class PIDFshooterTesting extends OpMode {
             shooterMotor2.setPower(power);
         }
 
-        telemetry.addData("--- PIDF Shooter Testing ---", "");
+        telemetry.addData("PIDF Shooter Testing", "");
         telemetry.addData("Target RPM", "%.0f RPM", curTargetRPM);
         telemetry.addData("Step Size (Bumpers)", "%.6f", currentStep);
         telemetry.addData("P Gain (DPAD Up/Down)", "%.6f", P);

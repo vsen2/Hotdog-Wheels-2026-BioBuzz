@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.CompCode;
 
-import com.bylazar.telemetry.PanelsTelemetry;
-import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -18,7 +16,7 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Paths;
 
 import java.util.Locale;
 
-@Autonomous(name = "Park & Shoot Auto", group = "Comp Code")
+@Autonomous(name = "Simple park and shoot auto", group = "Comp Code")
 public class ParkAuto extends LinearOpMode {
 
     private Follower follower;
@@ -29,14 +27,12 @@ public class ParkAuto extends LinearOpMode {
     private TurretSubsystem turretSubsystem;
     private LimeLightSubsystem limelightSubsystem;
     private TurretDefaultCommand turretAutoAim;
-    private TelemetryManager telemetryM;
 
-    private static final double GOAL_RPM = 5400.0; // Target shooting RPM goal
+    private static final double GOAL_RPM = 3500.0; // Target shooting RPM goal
 
     @Override
     public void runOpMode() {
-        // 1. Initialize Panels Telemetry & Pedro Pathing Follower
-        telemetryM = PanelsTelemetry.INSTANCE.getTelemetry();
+        // 1. Initialize Pedro Pathing Follower
         follower   = Constants.createFollower(hardwareMap);
 
         // 2. Initialize Subsystems for Shooting & Auto-Aiming
@@ -52,9 +48,9 @@ public class ParkAuto extends LinearOpMode {
         parkPath = new Paths.ParkPath(follower);
         follower.setStartingPose(parkPath.getStartPos());
 
-        telemetryM.addData("Status", "Autonomous Initialized (Back Against Wall)");
-        telemetryM.addData("Shooter Goal RPM", GOAL_RPM);
-        telemetryM.update(telemetry);
+        telemetry.addData("Status", "Autonomous Initialized (Back Against Wall)");
+        telemetry.addData("Shooter Goal RPM", GOAL_RPM);
+        telemetry.update();
 
         // 5. Wait for driver to press INIT and START on Driver Station
         waitForStart();
@@ -78,21 +74,21 @@ public class ParkAuto extends LinearOpMode {
             double m1RPM = shooterSubsystem.getRPM();
             double m2RPM = shooterSubsystem.getRPM2();
 
-            telemetryM.addData("Status", "Step 1/4: Spooling Shooter to 5400 RPM (1s)");
-            telemetryM.addData("Goal RPM", GOAL_RPM);
-            telemetryM.addData("Motor 1 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m1RPM, (m1RPM >= 5000) ? "GOAL REACHED" : "SPINNING UP"));
-            telemetryM.addData("Motor 2 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m2RPM, (m2RPM >= 5000) ? "GOAL REACHED" : "SPINNING UP"));
-            telemetryM.update(telemetry);
+            telemetry.addData("Status", "Step 1/4: Spooling Shooter to 5400 RPM (1s)");
+            telemetry.addData("Goal RPM", GOAL_RPM);
+            telemetry.addData("Motor 1 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m1RPM, (m1RPM >= 5000) ? "GOAL REACHED" : "SPINNING UP"));
+            telemetry.addData("Motor 2 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m2RPM, (m2RPM >= 5000) ? "GOAL REACHED" : "SPINNING UP"));
+            telemetry.update();
         }
 
         // -------------------------------------------------------------
-        // STEP 2: Maintain 5400 RPM + Intake + Open Gate for 3 seconds
+        // -------------------------------------------------------------
+        // STEP 2: Maintain set RPM + Intake for 5 seconds
         // -------------------------------------------------------------
         intakeSubsystem.intake();    // Intake ON to feed balls
-        shooterSubsystem.openGate(); // Gate OPEN
         timer.reset();
 
-        while (opModeIsActive() && timer.seconds() < 3.0) {
+        while (opModeIsActive() && timer.seconds() < 5.0) {
             CommandScheduler.getInstance().run();
             follower.update();
             shooterSubsystem.setShooterTargetRPM(GOAL_RPM);
@@ -100,22 +96,21 @@ public class ParkAuto extends LinearOpMode {
             double m1RPM = shooterSubsystem.getRPM();
             double m2RPM = shooterSubsystem.getRPM2();
 
-            telemetryM.addData("Status", "Step 2/4: Shooting Balls at 5400 RPM (3s)");
-            telemetryM.addData("Goal RPM", GOAL_RPM);
-            telemetryM.addData("Motor 1 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m1RPM, (m1RPM >= 5000) ? "GOAL REACHED" : "SPINNING UP"));
-            telemetryM.addData("Motor 2 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m2RPM, (m2RPM >= 5000) ? "GOAL REACHED" : "SPINNING UP"));
-            telemetryM.update(telemetry);
+            telemetry.addData("Status", "Step 2/4: Shooting Balls (5s)");
+            telemetry.addData("Goal RPM", GOAL_RPM);
+            telemetry.addData("Motor 1 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m1RPM, (m1RPM >= 3000) ? "GOAL REACHED" : "SPINNING UP"));
+            telemetry.addData("Motor 2 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m2RPM, (m2RPM >= 3000) ? "GOAL REACHED" : "SPINNING UP"));
+            telemetry.update();
         }
 
         // -------------------------------------------------------------
-        // STEP 3: Stop all shooting motors & close gate
+        // STEP 3: Stop all shooting motors & intake
         // -------------------------------------------------------------
         shooterSubsystem.stopShooter();
         intakeSubsystem.stopIntake();
-        shooterSubsystem.closeGate();
 
-        telemetryM.addData("Status", "Step 3/4: Shooting Complete, Motors Off");
-        telemetryM.update(telemetry);
+        telemetry.addData("Status", "Step 3/4: Shooting Complete, Motors Off");
+        telemetry.update();
 
         // -------------------------------------------------------------
         // STEP 4: Drive out from wall into the parking spot
@@ -126,10 +121,10 @@ public class ParkAuto extends LinearOpMode {
             CommandScheduler.getInstance().run();
             follower.update();
 
-            telemetryM.addData("Status", "Step 4/4: Moving to Parking Spot");
-            telemetryM.addData("Robot Pose X", follower.getPose().getX());
-            telemetryM.addData("Robot Pose Y", follower.getPose().getY());
-            telemetryM.update(telemetry);
+            telemetry.addData("Status", "Step 4/4: Moving to Parking Spot");
+            telemetry.addData("Robot Pose X", follower.getPose().getX());
+            telemetry.addData("Robot Pose Y", follower.getPose().getY());
+            telemetry.update();
         }
 
         // -------------------------------------------------------------
@@ -139,10 +134,10 @@ public class ParkAuto extends LinearOpMode {
             CommandScheduler.getInstance().run();
             follower.update();
 
-            telemetryM.addData("Status", "Autonomous Complete - Parked");
-            telemetryM.addData("Robot Pose X", follower.getPose().getX());
-            telemetryM.addData("Robot Pose Y", follower.getPose().getY());
-            telemetryM.update(telemetry);
+            telemetry.addData("Status", "Autonomous Complete - Parked");
+            telemetry.addData("Robot Pose X", follower.getPose().getX());
+            telemetry.addData("Robot Pose Y", follower.getPose().getY());
+            telemetry.update();
         }
     }
 }
