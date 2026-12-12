@@ -82,7 +82,7 @@ public class BlueCode extends CommandOpMode {
                 .whileHeld(new FrontIntakeCommand(intakeSubsystem));
 
         // Bind Both Intake Motors to Left Trigger (Run front & back intake while held)
-        new Trigger(() -> gamepad1.left_trigger > 0.2)
+        new Trigger(() -> gamepad1.left_trigger > 0.1)
                 .whileActiveOnce(new BothIntakeCommand(intakeSubsystem, shooterSubsystem));
 
         // Bind Shooter Toggle to Button B (Press B to toggle shooter ON/OFF)
@@ -104,8 +104,7 @@ public class BlueCode extends CommandOpMode {
         telemetry.addData("Team Colour", turretDefaultCommand.getAlliance());
         telemetry.addData("Drive Mode", gamepad1.y ? "slow" : "fast");
         telemetry.addData("Target Shooter RPM", "%.0f RPM", shooterSubsystem.getTargetRPM());
-        telemetry.addData("Shooter Top RPM", "%.0f RPM", shooterSubsystem.getRPM());
-        telemetry.addData("Shooter Bottom RPM", "%.0f RPM", shooterSubsystem.getRPM2());
+        telemetry.addData("Shooter Average RPM", "%.0f RPM", shooterSubsystem.getRPM());
         telemetry.addData("Turret Angle", "%.1f°", turretSubsystem.getAngle());
         telemetry.addData("Gate", "%s", shooterSubsystem.isGateOpen() ? "OPEN" : "CLOSED");
 

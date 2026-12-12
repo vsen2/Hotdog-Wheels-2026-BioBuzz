@@ -21,6 +21,12 @@ public class SpitCommand extends CommandBase {
     }
 
     @Override
+    public void execute() {
+        super.execute();
+        intake.spitBoth();
+    }
+
+    @Override
     public void end(boolean interrupted) {
         super.end(interrupted);
         intake.stopIntake();

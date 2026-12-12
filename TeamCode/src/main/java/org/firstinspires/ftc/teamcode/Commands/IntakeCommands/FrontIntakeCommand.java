@@ -21,6 +21,12 @@ public class FrontIntakeCommand extends CommandBase {
     }
 
     @Override
+    public void execute() {
+        super.execute();
+        intake.intakeFront();
+    }
+
+    @Override
     public void end(boolean interrupted) {
         super.end(interrupted);
         intake.stopIntakeFront();

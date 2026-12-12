@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.Commands.IntakeCommands;
 import com.seattlesolvers.solverslib.command.CommandBase;
 import org.firstinspires.ftc.teamcode.Subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.Subsystems.ShooterSubsystem;
-
+// OLD CODE NOT USED
 /**
  * Command that activates both front and back intake mechanisms to pull game pieces in
  * and runs shooter in reverse at 1% speed (-0.01) if shooter is off.

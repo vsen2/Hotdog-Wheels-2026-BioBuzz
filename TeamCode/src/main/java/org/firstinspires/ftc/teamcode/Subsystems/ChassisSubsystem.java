@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.seattlesolvers.solverslib.command.SubsystemBase;
@@ -16,9 +17,14 @@ public class ChassisSubsystem extends SubsystemBase {
     HardwareMap hardwareMap;
     IMU imu;
     SparkFunOTOS otos;
+    VoltageSensor voltageSensor;
 
     public ChassisSubsystem(HardwareMap hardwareMap) {
         this.hardwareMap = hardwareMap;
+
+        try {
+            this.voltageSensor = hardwareMap.voltageSensor.iterator().next();
+        } catch (Exception ignored) {}
 
         // Map Drivetrain Motors
         frontLeft  = hardwareMap.get(DcMotor.class, RobotConstants.Hardware.FRONT_LEFT_MOTOR);
@@ -48,13 +54,26 @@ public class ChassisSubsystem extends SubsystemBase {
         ));
     }
 
+    private double getCompensatedPower(double power) {
+        if (voltageSensor == null) return power;
+        double currentVoltage = voltageSensor.getVoltage();
+        double scale = 12.0 / Math.max(currentVoltage, 9.0);
+        return RobotConstants.clamp(power * scale, -1.0, 1.0);
+    }
+
     public void driveRobotOriented(double forward, double strafe, double turn) {
         double correctedStrafe = -strafe;
         double denominator = Math.max(Math.abs(forward) + Math.abs(correctedStrafe) + Math.abs(turn), 1.0);
-        frontLeft.setPower((forward + correctedStrafe + turn) / denominator);
-        backLeft.setPower((forward - correctedStrafe + turn) / denominator);
-        frontRight.setPower((forward - correctedStrafe - turn) / denominator);
-        backRight.setPower((forward + correctedStrafe - turn) / denominator);
+        
+        double flPower = (forward + correctedStrafe + turn) / denominator;
+        double blPower = (forward - correctedStrafe + turn) / denominator;
+        double frPower = (forward - correctedStrafe - turn) / denominator;
+        double brPower = (forward + correctedStrafe - turn) / denominator;
+
+        frontLeft.setPower(getCompensatedPower(flPower));
+        backLeft.setPower(getCompensatedPower(blPower));
+        frontRight.setPower(getCompensatedPower(frPower));
+        backRight.setPower(getCompensatedPower(brPower));
     }
 
     public void driveFieldOriented(double forward, double strafe, double turn) {
@@ -66,10 +85,15 @@ public class ChassisSubsystem extends SubsystemBase {
 
         double denominator = Math.max(Math.abs(rotY) + Math.abs(rotX) + Math.abs(turn), 1.0);
 
-        frontLeft.setPower((rotY + rotX + turn) / denominator);
-        backLeft.setPower((rotY - rotX + turn) / denominator);
-        frontRight.setPower((rotY - rotX - turn) / denominator);
-        backRight.setPower((rotY + rotX - turn) / denominator);
+        double flPower = (rotY + rotX + turn) / denominator;
+        double blPower = (rotY - rotX + turn) / denominator;
+        double frPower = (rotY - rotX - turn) / denominator;
+        double brPower = (rotY + rotX - turn) / denominator;
+
+        frontLeft.setPower(getCompensatedPower(flPower));
+        backLeft.setPower(getCompensatedPower(blPower));
+        frontRight.setPower(getCompensatedPower(frPower));
+        backRight.setPower(getCompensatedPower(brPower));
     }
 
     public void fieldOriented(double strafe, double forward, double turn) {

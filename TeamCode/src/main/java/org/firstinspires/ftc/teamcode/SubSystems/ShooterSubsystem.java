@@ -10,6 +10,8 @@ import com.seattlesolvers.solverslib.command.SubsystemBase;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.RobotConstants;
 
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+
 /**
  * Subsystem responsible for controlling the robot's dual shooter mechanism
  * (top and bottom flywheel motors) using DcMotorEx closed-loop PIDF control and gate servo.
@@ -18,6 +20,7 @@ public class ShooterSubsystem extends SubsystemBase {
     private DcMotorEx shooterMotor;  // Top motor ("shooterTop")
     private DcMotorEx shooterMotor2; // Bottom motor ("shooterBottom")
     private Servo gate;               // Gate servo ("gate")
+    private VoltageSensor voltageSensor; // Battery voltage sensor for live compensation
 
     private double setpoint = 0.0;         // Target speed starts at 0.0 (OFF)
     private final double speedStep = 0.05; // Increment for speed adjustments
@@ -26,10 +29,10 @@ public class ShooterSubsystem extends SubsystemBase {
     public static final double CLOSED_POSITION = RobotConstants.Teleop.STOW_FEEDER; // Position when closed (0.0)
 
     // PIDF Coefficients for Custom Software Velocity Control
-    public static double P = 0.005;
+    public static double P = 0.0022;
     public static double I = 0.0;
     public static double D = 0.0;
-    public static double F = 0.000510;
+    public static double F = 0.00056;
 
     // Maximum achievable velocity in encoder ticks per second (~2800 ticks/sec for 6000 RPM goBILDA motor)
     public static double MAX_TICKS_PER_SEC = 2800.0;
@@ -38,6 +41,10 @@ public class ShooterSubsystem extends SubsystemBase {
      * Standard constructor for dual shooter DcMotorEx motors using HardwareMap.
      */
     public ShooterSubsystem(HardwareMap hardwareMap) {
+        try {
+            this.voltageSensor = hardwareMap.voltageSensor.iterator().next();
+        } catch (Exception ignored) {}
+
         try {
             this.shooterMotor = hardwareMap.get(DcMotorEx.class, RobotConstants.Hardware.SHOOTER_MOTOR_1);
             this.shooterMotor.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -75,6 +82,10 @@ public class ShooterSubsystem extends SubsystemBase {
      * String[] constructor fallback for custom motor/servo names.
      */
     public ShooterSubsystem(String[] shooter, HardwareMap hardwareMap) {
+        try {
+            this.voltageSensor = hardwareMap.voltageSensor.iterator().next();
+        } catch (Exception ignored) {}
+
         String motor1Name = (shooter != null && shooter.length > 0) ? shooter[0] : RobotConstants.Hardware.SHOOTER_MOTOR_1;
         String motor2Name = (shooter != null && shooter.length > 4) ? shooter[4] : RobotConstants.Hardware.SHOOTER_MOTOR_2;
 
@@ -120,7 +131,7 @@ public class ShooterSubsystem extends SubsystemBase {
     public void periodic() {
         super.periodic();
         
-        // Execute the custom software PIDF loop
+        // Execute the custom software PIDF loop with automatic Voltage Compensation
         if (setpoint > 0.0) {
             double targetVelocityTicksPerSec = this.setpoint * MAX_TICKS_PER_SEC;
             
@@ -130,8 +141,12 @@ public class ShooterSubsystem extends SubsystemBase {
             
             double errorTicks = targetVelocityTicksPerSec - avgVel;
             
-            // Calculate custom PIDF power
-            double power = (errorTicks * P) + (targetVelocityTicksPerSec * F);
+            // Real-time Voltage Compensation scaling for Feedforward (based on 12.0V nominal baseline)
+            double currentVoltage = (voltageSensor != null) ? voltageSensor.getVoltage() : 12.0;
+            double compensatedF = F * (12.0 / Math.max(currentVoltage, 9.0));
+
+            // Calculate custom PIDF power with compensated Feedforward
+            double power = (errorTicks * P) + (targetVelocityTicksPerSec * compensatedF);
             power = Math.max(0.0, Math.min(1.0, power));
             
             if (shooterMotor != null) {
@@ -254,27 +269,15 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
     /**
-     * Calculates actual RPM for top shooter motor 1 from encoder velocity.
+     * Calculates average actual RPM for both shooter motors from encoder velocity.
      */
     public double getRPM() {
-        if (shooterMotor != null) {
-            double ticksPerSec = shooterMotor.getVelocity();
-            double cpr = 28.0; // goBILDA bare motor encoder CPR
-            return Math.abs((ticksPerSec * 60.0) / cpr);
+        double m1 = (shooterMotor != null) ? Math.abs((shooterMotor.getVelocity() * 60.0) / 28.0) : 0.0;
+        double m2 = (shooterMotor2 != null) ? Math.abs((shooterMotor2.getVelocity() * 60.0) / 28.0) : 0.0;
+        if (shooterMotor != null && shooterMotor2 != null) {
+            return (m1 + m2) / 2.0;
         }
-        return 0.0;
-    }
-
-    /**
-     * Calculates actual RPM for bottom shooter motor 2 from encoder velocity.
-     */
-    public double getRPM2() {
-        if (shooterMotor2 != null) {
-            double ticksPerSec = shooterMotor2.getVelocity();
-            double cpr = 28.0; // goBILDA bare motor encoder CPR
-            return Math.abs((ticksPerSec * 60.0) / cpr);
-        }
-        return 0.0;
+        return m1 != 0.0 ? m1 : m2;
     }
 
     /**

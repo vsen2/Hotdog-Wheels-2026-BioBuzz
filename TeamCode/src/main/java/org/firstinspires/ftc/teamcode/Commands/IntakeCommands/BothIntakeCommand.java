@@ -30,6 +30,7 @@ public class BothIntakeCommand extends CommandBase {
     @Override
     public void execute() {
         super.execute();
+        intake.intakeBoth();
         if (shooter != null && shooter.getTargetSpeed() == 0.0) {
             shooter.setShooterRawPower(-0.01);
         }

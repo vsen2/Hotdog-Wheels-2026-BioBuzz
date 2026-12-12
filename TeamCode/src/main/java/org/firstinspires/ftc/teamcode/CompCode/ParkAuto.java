@@ -71,17 +71,14 @@ public class ParkAuto extends LinearOpMode {
             follower.update();
             shooterSubsystem.setShooterTargetRPM(GOAL_RPM);
 
-            double m1RPM = shooterSubsystem.getRPM();
-            double m2RPM = shooterSubsystem.getRPM2();
+            double avgRPM = shooterSubsystem.getRPM();
 
-            telemetry.addData("Status", "Step 1/4: Spooling Shooter to 5400 RPM (1s)");
+            telemetry.addData("Status", "Step 1/4: Spooling Shooter (1s)");
             telemetry.addData("Goal RPM", GOAL_RPM);
-            telemetry.addData("Motor 1 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m1RPM, (m1RPM >= 5000) ? "GOAL REACHED" : "SPINNING UP"));
-            telemetry.addData("Motor 2 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m2RPM, (m2RPM >= 5000) ? "GOAL REACHED" : "SPINNING UP"));
+            telemetry.addData("Shooter Average RPM", String.format(Locale.ROOT, "%.0f RPM (%s)", avgRPM, (avgRPM >= 3000) ? "GOAL REACHED" : "SPINNING UP"));
             telemetry.update();
         }
 
-        // -------------------------------------------------------------
         // -------------------------------------------------------------
         // STEP 2: Maintain set RPM + Intake for 5 seconds
         // -------------------------------------------------------------
@@ -93,13 +90,11 @@ public class ParkAuto extends LinearOpMode {
             follower.update();
             shooterSubsystem.setShooterTargetRPM(GOAL_RPM);
 
-            double m1RPM = shooterSubsystem.getRPM();
-            double m2RPM = shooterSubsystem.getRPM2();
+            double avgRPM = shooterSubsystem.getRPM();
 
             telemetry.addData("Status", "Step 2/4: Shooting Balls (5s)");
             telemetry.addData("Goal RPM", GOAL_RPM);
-            telemetry.addData("Motor 1 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m1RPM, (m1RPM >= 3000) ? "GOAL REACHED" : "SPINNING UP"));
-            telemetry.addData("Motor 2 Speed", String.format(Locale.ROOT, "%.0f RPM (%s)", m2RPM, (m2RPM >= 3000) ? "GOAL REACHED" : "SPINNING UP"));
+            telemetry.addData("Shooter Average RPM", String.format(Locale.ROOT, "%.0f RPM (%s)", avgRPM, (avgRPM >= 3000) ? "GOAL REACHED" : "SPINNING UP"));
             telemetry.update();
         }
 

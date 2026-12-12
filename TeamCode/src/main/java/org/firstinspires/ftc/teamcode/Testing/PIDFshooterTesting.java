@@ -28,8 +28,8 @@ public class PIDFshooterTesting extends OpMode {
 
     // F cannot be 0 if you expect the motor to move in RUN_USING_ENCODER! 
     // F acts as the baseline power.
-    public double F = 0.00035; // Example custom F
-    public double P = 0.005;   // Custom P gain
+    public double F = 0.00056; // Example custom F
+    public double P = 0.0022;   // Custom P gain
 
     // Step size tuning granularity ({10.0, 1.0, 0.1, 0.01, 0.001})
     private final double[] stepSizes = {10.0, 1.0, 0.1, 0.01, 0.001, 0.0001, 0.00001};
