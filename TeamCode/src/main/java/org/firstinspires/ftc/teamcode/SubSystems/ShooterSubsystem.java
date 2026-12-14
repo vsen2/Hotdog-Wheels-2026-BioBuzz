@@ -170,7 +170,7 @@ public class ShooterSubsystem extends SubsystemBase {
         }
     }
 
-    private double targetRPM = 3500.0; // Default desired target RPM
+    private double targetRPM = 3200.0; // Default desired target RPM
 
     /**
      * Sets target shooter velocity directly by target RPM (e.g. 3600 RPM).
@@ -215,7 +215,7 @@ public class ShooterSubsystem extends SubsystemBase {
         if (getTargetSpeed() > 0.0) {
             stopShooter();
         } else {
-            setShooterTargetRPM(targetRPM > 0 ? targetRPM : 3500.0);
+            setShooterTargetRPM(targetRPM > 0 ? targetRPM : 3200.0);
         }
     }
 

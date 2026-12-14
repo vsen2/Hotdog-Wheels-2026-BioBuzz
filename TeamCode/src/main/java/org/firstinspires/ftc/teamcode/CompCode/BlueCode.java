@@ -71,11 +71,11 @@ public class BlueCode extends CommandOpMode {
 
         // Bind Increase Shooter Target Speed (+250 RPM) to RIGHT BUMPER
         driver.getGamepadButton(GamepadKeys.Button.RIGHT_BUMPER)
-                .whenPressed(new InstantCommand(() -> shooterSubsystem.increaseTargetRPM(250.0), shooterSubsystem));
+                .whenPressed(new InstantCommand(() -> shooterSubsystem.increaseTargetRPM(100.0), shooterSubsystem));
 
         // Bind Decrease Shooter Target Speed (-250 RPM) to LEFT BUMPER
         driver.getGamepadButton(GamepadKeys.Button.LEFT_BUMPER)
-                .whenPressed(new InstantCommand(() -> shooterSubsystem.decreaseTargetRPM(250.0), shooterSubsystem));
+                .whenPressed(new InstantCommand(() -> shooterSubsystem.decreaseTargetRPM(100.0), shooterSubsystem));
 
         // Bind Front Intake Motor to Button A (Run front intake only while held)
         driver.getGamepadButton(GamepadKeys.Button.A)

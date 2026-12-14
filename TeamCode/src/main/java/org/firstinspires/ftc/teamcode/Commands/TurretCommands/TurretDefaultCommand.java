@@ -32,8 +32,8 @@ public class TurretDefaultCommand extends CommandBase {
     private static final List<Integer> RED_TAGS = Arrays.asList(30, 31, 32, 33, 34, 35, 36, 37);
 
     // Tuning constants
-    private static final double kP = 0.35;          // Proportional tracking gain
-    private static final double DEADBAND = 3.0;     // Deadband threshold in degrees
+    private static final double kP = 0.35;          //  Proportional tracking gain
+    private static final double DEADBAND = 5.0;     // Deadband threshold in degrees
     private static final double MAX_STEP = 40.0;    // Max degrees per tick
 
     public TurretDefaultCommand(TurretSubsystem turret, LimeLightSubsystem limelight, Alliance alliance) {

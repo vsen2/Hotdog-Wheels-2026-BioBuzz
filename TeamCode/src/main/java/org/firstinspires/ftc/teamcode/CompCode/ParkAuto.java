@@ -28,7 +28,7 @@ public class ParkAuto extends LinearOpMode {
     private LimeLightSubsystem limelightSubsystem;
     private TurretDefaultCommand turretAutoAim;
 
-    private static final double GOAL_RPM = 3500.0; // Target shooting RPM goal
+    private static final double GOAL_RPM = 3275.0; // Target shooting RPM goal
 
     @Override
     public void runOpMode() {
@@ -82,10 +82,10 @@ public class ParkAuto extends LinearOpMode {
         // -------------------------------------------------------------
         // STEP 2: Maintain set RPM + Intake for 5 seconds
         // -------------------------------------------------------------
-        intakeSubsystem.intake();    // Intake ON to feed balls
+        intakeSubsystem.intakeBoth();    // Intake ON to feed balls
         timer.reset();
 
-        while (opModeIsActive() && timer.seconds() < 5.0) {
+        while (opModeIsActive() && timer.seconds() < 6.0) {
             CommandScheduler.getInstance().run();
             follower.update();
             shooterSubsystem.setShooterTargetRPM(GOAL_RPM);
