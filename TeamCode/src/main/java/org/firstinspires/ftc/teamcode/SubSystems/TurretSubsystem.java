@@ -15,8 +15,8 @@ public class TurretSubsystem extends SubsystemBase {
 
     // Desired turret software limits: 540° total travel (270° Left and 270° Right from 900° center)
     public static final double CENTER_ANGLE = 900.0;                      // 2.5 turns (PWM 0.50)
-    public static final double MIN_ANGLE    = CENTER_ANGLE - 270.0;       // 630° (PWM 0.35)
-    public static final double MAX_ANGLE    = CENTER_ANGLE + 270.0;       // 1170° (PWM 0.65)
+    public static final double MIN_ANGLE    = CENTER_ANGLE - 540.0;       // 630° (PWM 0.35)
+    public static final double MAX_ANGLE    = CENTER_ANGLE + 540.0;       // 1170° (PWM 0.65)
 
     private double currentAngle = CENTER_ANGLE;
 
